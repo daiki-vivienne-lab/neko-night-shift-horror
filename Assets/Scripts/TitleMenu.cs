@@ -16,6 +16,6 @@ public sealed class TitleMenu : MonoBehaviour
 
     public void StartGame()
     {
-        SceneManager.LoadScene("Game");
+        SceneManager.LoadScene("Gam");
     }
 }
