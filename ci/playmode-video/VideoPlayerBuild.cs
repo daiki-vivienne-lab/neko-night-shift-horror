@@ -17,7 +17,7 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
     {
         var filter = new Filter
         {
-            testMode = TestMode.PlayMode,
+            testMode = UnityEditor.TestTools.TestRunner.Api.TestMode.PlayMode,
             targetPlatform = BuildTarget.StandaloneLinux64,
             testNames = new[]
             {
