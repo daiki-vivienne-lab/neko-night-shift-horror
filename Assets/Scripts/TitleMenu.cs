@@ -10,7 +10,12 @@ public sealed class TitleMenu : MonoBehaviour
         var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
         if (GUI.Button(bounds, "はじめる"))
         {
-            SceneManager.LoadScene("Game");
+            StartGame();
         }
+    }
+
+    public void StartGame()
+    {
+        SceneManager.LoadScene("Game");
     }
 }

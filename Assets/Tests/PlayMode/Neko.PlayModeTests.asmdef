@@ -1,0 +1,5 @@
+{
+    "name": "Neko.PlayModeTests",
+    "references": ["Neko.Runtime"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
