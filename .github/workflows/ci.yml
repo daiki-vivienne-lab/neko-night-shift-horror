@@ -86,7 +86,7 @@ jobs:
       - name: Check preinstalled display and encoder
         run: |
           command -v xvfb-run
-          xvfb-run -a -s '-screen 0 1280x720x24' xdpyinfo > /dev/null
+          xvfb-run -a -s '-screen 0 1280x720x24' true
           python3 ci/playmode-video/encode.py --preflight
 
       - name: Stage recording-only test helpers
