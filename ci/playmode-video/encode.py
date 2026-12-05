@@ -13,7 +13,11 @@ from browser_encoder import encode as chrome_encode
 
 WIDTH, HEIGHT, FPS = 1280, 720, 15
 PART = 20 * FPS
-TESTS = ("StartGameFromTitleActivatesGameScene", "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall")
+TESTS = (
+    "StartGameFromTitleActivatesGameScene",
+    "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
+    "CatCanWalkUnderShelfAndStopsAtBackWall",
+)
 
 
 def read_frame(path):

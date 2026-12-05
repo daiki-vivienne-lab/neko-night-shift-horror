@@ -22,7 +22,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
             testNames = new[]
             {
                 "TitleTransitionTests.StartGameFromTitleActivatesGameScene",
-                "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall"
+                "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
+                "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));

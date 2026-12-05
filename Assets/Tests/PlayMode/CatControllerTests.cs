@@ -18,6 +18,9 @@ public class CatControllerTests
     [UnityTest]
     public IEnumerator CatCanWalkUnderShelfAndStopsAtBackWall()
     {
+#if NEKO_TEST_VIDEO
+        yield return VideoCapture.Begin(nameof(CatCanWalkUnderShelfAndStopsAtBackWall));
+#endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var cat = Object.FindFirstObjectByType<CatController>();
         Assert.That(cat, Is.Not.Null);
@@ -36,6 +39,9 @@ public class CatControllerTests
         const float step = 0.02f;
         for (int i = 0; i < 10; i++)
             cat.Step(Vector2.zero, Vector2.zero, step);
+#if NEKO_TEST_VIDEO
+        yield return null;
+#endif
 
         Assert.That(body.isGrounded, Is.True);
         Assert.That(camera.transform.position.y, Is.EqualTo(0.30f).Within(0.025f));
@@ -48,16 +54,34 @@ public class CatControllerTests
             float offset = Mathf.Abs(camera.transform.localPosition.y - idleHeight);
             bobbed |= offset > 0.005f;
             Assert.That(offset, Is.LessThanOrEqualTo(0.015f));
+#if NEKO_TEST_VIDEO
+            if (i % 2 == 1)
+                yield return null;
+            if (i == 79)
+                VideoCapture.MarkPreview();
+#endif
         }
 
         Assert.That(cat.transform.position.z, Is.GreaterThan(3.1f), "The cat must emerge from under the shelf.");
         Assert.That(bobbed, Is.True);
         // Strafe away from the refrigerated case before heading into the back wall.
         for (int i = 0; i < 100; i++)
+        {
             cat.Step(Vector2.right, Vector2.zero, step);
+#if NEKO_TEST_VIDEO
+            if (i % 2 == 1)
+                yield return null;
+#endif
+        }
         Assert.That(cat.transform.position.x, Is.EqualTo(0f).Within(0.1f));
         for (int i = 0; i < 100; i++)
+        {
             cat.Step(forward, Vector2.zero, step);
+#if NEKO_TEST_VIDEO
+            if (i % 2 == 1)
+                yield return null;
+#endif
+        }
 
         Assert.That(cat.transform.position.z, Is.InRange(6.55f, 6.80f));
         Assert.That((body.collisionFlags & CollisionFlags.Sides) != 0, Is.True);
@@ -66,5 +90,8 @@ public class CatControllerTests
         Assert.That(Mathf.DeltaAngle(0f, cat.transform.eulerAngles.y), Is.EqualTo(30f).Within(0.1f));
         Assert.That(Mathf.DeltaAngle(0f, camera.transform.localEulerAngles.x), Is.EqualTo(-20f).Within(0.1f));
         Assert.That(camera.transform.localPosition.y, Is.EqualTo(idleHeight).Within(0.001f));
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.5f);
+#endif
     }
 }
