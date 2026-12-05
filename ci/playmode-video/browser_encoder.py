@@ -1,10 +1,14 @@
 """Encode with hosted Chrome/WebCodecs and mux its AVC samples without installing tools."""
+import errno
 import gzip
 import json
+import os
+import signal
 import struct
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -39,6 +43,38 @@ def mp4(samples, keys, avcc, width, height, fps):
     minf = box("minf", box("vmhd", u32(1), bytes(8)), dinf, tables)
     track = box("trak", tkhd, box("mdia", mdhd, hdlr, minf))
     return ftyp + box("mdat", *samples) + box("moov", mvhd, track)
+
+
+@contextmanager
+def browser_profile():
+    profile = tempfile.TemporaryDirectory()
+    try:
+        yield profile.name
+    finally:
+        for attempt in range(4):
+            try:
+                profile.cleanup()
+                break
+            except OSError as error:
+                # A Chromium helper can still be finishing a write during shutdown.
+                if error.errno != errno.ENOTEMPTY or attempt == 3:
+                    raise
+                time.sleep(0.1)
+
+
+def stop_browser(process):
+    # Reap the browser and stop any helpers left in its dedicated process group
+    # before the temporary profile is removed.
+    with suppress(ProcessLookupError):
+        os.killpg(process.pid, signal.SIGTERM)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+    finally:
+        with suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=5)
 
 
 def encode(browser, frames, output, width, height, fps):
@@ -91,18 +127,18 @@ def encode(browser, frames, output, width, height, fps):
                 return self.send_error(404)
             self.reply(b"", "text/plain")
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, tempfile.TemporaryDirectory() as profile:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, browser_profile() as profile:
         server.timeout = 1
         url = f"http://127.0.0.1:{server.server_port}/"
         args = [browser, "--headless", "--disable-background-networking",
                 "--disable-dev-shm-usage", "--no-first-run", "--user-data-dir=" + profile, url]
-        with subprocess.Popen(args, stdout=subprocess.DEVNULL) as process:
+        with subprocess.Popen(args, stdout=subprocess.DEVNULL, start_new_session=True) as process:
             try:
                 deadline = time.monotonic() + 180
                 while not done and not error and time.monotonic() < deadline and process.poll() is None:
                     server.handle_request()
             finally:
-                process.terminate()
+                stop_browser(process)
         if not done or error or not avcc or len(samples) != len(frames) or not keys or keys[0] != 1:
             raise RuntimeError(error or "Incomplete browser capture")
         output.write_bytes(mp4(samples, keys, avcc, width, height, fps))
