@@ -76,3 +76,61 @@ jobs:
           name: Build-StandaloneWindows64
           path: build/StandaloneWindows64
           retention-days: 7
+
+  playmode-video:
+    name: PlayMode video (review only)
+    needs: [test, build]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check preinstalled display and encoder
+        run: |
+          command -v xvfb-run
+          xvfb-run -a -s '-screen 0 1280x720x24' true
+          python3 ci/playmode-video/encode.py --preflight
+
+      - name: Stage recording-only test helpers
+        run: |
+          mkdir -p Assets/VideoBuild/Editor
+          cp ci/playmode-video/VideoBuild.asmdef ci/playmode-video/VideoPlayerBuild.cs Assets/VideoBuild/Editor/
+          cp ci/playmode-video/VideoCapture.cs Assets/Tests/PlayMode/
+
+      - name: Build graphical Unity Test Framework player
+        uses: game-ci/unity-builder@v4
+        with:
+          unityVersion: 6000.3.24f1
+          targetPlatform: StandaloneLinux64
+          buildMethod: VideoPlayerBuild.Build
+          customParameters: -doNotReportTestResultsBackToEditor
+          manualExit: true
+          allowDirtyBuild: true
+          versioning: None
+
+      - name: Run both tests on a 720p display
+        id: render
+        env:
+          NEKO_VIDEO_FRAMES: ${{ runner.temp }}/neko-video-frames
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          timeout 4m xvfb-run -a -s '-screen 0 1280x720x24' ./video-player/Tests.x86_64 \
+            -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 1 -logFile -
+
+      - name: Encode and check complete frame sequences
+        id: encode
+        if: ${{ !cancelled() && steps.render.outcome != 'skipped' }}
+        run: python3 ci/playmode-video/encode.py "$RUNNER_TEMP/neko-video-frames" "$RUNNER_TEMP/neko-video"
+
+      - name: Upload review videos and stills
+        if: ${{ !cancelled() && steps.encode.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlayMode-video
+          path: ${{ runner.temp }}/neko-video/
+          if-no-files-found: error
+          retention-days: 14

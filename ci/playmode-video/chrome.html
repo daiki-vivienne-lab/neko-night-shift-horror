@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8">
+<script type="module">
+// The hosted image also ships Chrome. Its H.264 encoder can consume one
+// explicitly timestamped frame at a time when the ffmpeg CLI is unavailable.
+try {
+  const {count, width, height, fps} = await (await fetch("config")).json();
+  const config = {codec: "avc1.42001f", width, height, framerate: fps,
+    bitrate: 2500000, latencyMode: "realtime", avc: {format: "avc"}};
+  if (!(await VideoEncoder.isConfigSupported(config)).supported)
+    throw Error("Installed browser has no H.264 encoder");
+  let writes = Promise.resolve();
+  let error;
+  let samples = 0;
+  const encoder = new VideoEncoder({
+    error(e) { error = e; },
+    output(chunk, meta) {
+      const i = samples++;
+      if (chunk.timestamp !== Math.round(i * 1000000 / fps)) {
+        error = Error("Encoded frames arrived out of order");
+        return;
+      }
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      const description = meta?.decoderConfig?.description;
+      writes = writes.then(async () => {
+        if (description) await post("avcc", description);
+        await post("sample/" + i + "/" + chunk.type, data);
+      });
+    }
+  });
+  encoder.configure(config);
+  for (let i = 0; i < count; i++) {
+    const bottomUp = new Uint8Array(await (await fetch("frame/" + i)).arrayBuffer());
+    const pixels = new Uint8Array(width * height * 4);
+    const stride = width * 4;
+    for (let y = 0; y < height; y++)
+      pixels.set(bottomUp.subarray(y * stride, (y + 1) * stride), (height - y - 1) * stride);
+    const frame = new VideoFrame(pixels, {format: "RGBA", codedWidth: width, codedHeight: height,
+      timestamp: Math.round(i * 1000000 / fps)});
+    encoder.encode(frame, {keyFrame: i % fps === 0});
+    frame.close();
+    if (encoder.encodeQueueSize > 4) await encoder.flush();
+    if (error) throw error;
+  }
+  await encoder.flush();
+  if (error) throw error;
+  await writes;
+  encoder.close();
+  if (samples !== count) throw Error("Encoder dropped frames");
+  await post("done", "");
+} catch (e) { await post("error", String(e)); }
+
+async function post(path, body) {
+  const reply = await fetch(path, {method: "POST", body});
+  if (!reply.ok) throw Error(path + " failed");
+}
+</script>

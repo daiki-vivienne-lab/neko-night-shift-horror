@@ -1,0 +1,5 @@
+{
+    "name": "Neko.VideoBuild",
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
