@@ -114,7 +114,8 @@ if __name__ == "__main__":
                 staging = Path(directory)
                 export(root / test, staging)
                 for file in staging.iterdir():
-                    file.rename(output / file.name)
+                    if file.suffix.lower() in (".mp4", ".png") and file.is_file() and not file.is_symlink():
+                        file.rename(output / file.name)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             print(f"{test}: {error}", file=sys.stderr)
             failed = True
