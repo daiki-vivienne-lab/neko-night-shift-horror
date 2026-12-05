@@ -20,6 +20,7 @@ TESTS = (
     "PatrolHighlightsNextPointAndAdvancesClockAfterLap",
     "LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn",
     "FridgeHumReturnsOnlyAfterContinuousDwell",
+    "DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
 )
 
 

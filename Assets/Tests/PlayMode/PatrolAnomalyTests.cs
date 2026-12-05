@@ -43,6 +43,15 @@ public class PatrolAnomalyTests
                 yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds + 0.2f);
                 yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 4.2f));
             }
+            else if (phase == 1)
+            {
+                var door = Object.FindFirstObjectByType<AutoDoorAnomaly>();
+                float deadline = Time.time + 7f;
+                while (!clock.IsAnomalyResolved(phase) && Time.time < deadline)
+                    yield return null;
+                Assert.That(clock.IsAnomalyResolved(phase), Is.True);
+                Assert.That(door.transform.localPosition.x, Is.GreaterThan(0f));
+            }
             else
             {
                 renderer.GetPropertyBlock(properties);
@@ -52,8 +61,7 @@ public class PatrolAnomalyTests
                 direction.y = 0f;
                 cat.transform.rotation = Quaternion.LookRotation(direction);
                 yield return new WaitForSeconds(0.35f);
-                if (phase == 1)
-                    VideoCapture.MarkPreview();
+                VideoCapture.MarkPreview();
 #else
                 yield return null;
 #endif
@@ -74,6 +82,8 @@ public class PatrolAnomalyTests
         Assert.That(clock.ClockText, Is.EqualTo("06:00"));
         yield return null;
         Assert.That(clock.IsAnomalyActive, Is.False);
+        var finishedDoor = Object.FindFirstObjectByType<AutoDoorAnomaly>();
+        Assert.That(finishedDoor.CanResolve(cat.transform.position), Is.False);
         for (int point = 1; point <= PatrolProgress.PointCount; point++)
             Assert.That(clock.transform.Find($"PatrolPoint{point}").gameObject.activeSelf, Is.False);
         cat.enabled = true;

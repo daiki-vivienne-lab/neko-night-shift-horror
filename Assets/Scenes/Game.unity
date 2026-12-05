@@ -383,6 +383,7 @@ GameObject:
   - component: {fileID: 82}
   - component: {fileID: 83}
   - component: {fileID: 84}
+  - component: {fileID: 85}
   m_Layer: 0
   m_Name: AutomaticDoor
   m_TagString: Untagged
@@ -417,6 +418,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &85
+MonoBehaviour:
+  m_GameObject: {fileID: 80}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: c1aabc8313294ad39c172fcbf6d4f2ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  awayRadius: 2.5
+  triggerDelay: 0.65
+  slideSeconds: 0.45
+  holdSeconds: 2
+  resolveSeconds: 4.5
+  closedPosition: {x: 0, y: 1.3, z: -6.65}
 --- !u!1 &90
 GameObject:
   serializedVersion: 6
@@ -861,7 +875,7 @@ MonoBehaviour:
   - {fileID: 430}
   phaseAnomalies:
   - {fileID: 452}
-  - {fileID: 444}
+  - {fileID: 85}
   - {fileID: 444}
 --- !u!1 &410
 GameObject:
