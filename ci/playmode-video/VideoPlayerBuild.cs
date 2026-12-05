@@ -26,7 +26,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
                 "PatrolClockTests.PatrolHighlightsNextPointAndAdvancesClockAfterLap",
                 "PatrolAnomalyTests.LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn",
-                "FridgeSoundAnomalyTests.FridgeHumReturnsOnlyAfterContinuousDwell"
+                "FridgeSoundAnomalyTests.FridgeHumReturnsOnlyAfterContinuousDwell",
+                "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));
