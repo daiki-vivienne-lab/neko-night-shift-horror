@@ -7,19 +7,14 @@ using UnityEngine.TestTools;
 public class PatrolAnomalyTests
 {
     [UnityTest]
-    public IEnumerator LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn()
+    public IEnumerator PatrolAnomaliesResolveInOrderAndStopAtDawn()
     {
 #if NEKO_TEST_VIDEO
-        yield return VideoCapture.Begin(nameof(LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn));
+        yield return VideoCapture.Begin(nameof(PatrolAnomaliesResolveInOrderAndStopAtDawn));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
         var cat = Object.FindFirstObjectByType<CatController>();
-        var lamp = Object.FindFirstObjectByType<LampAnomaly>();
-        var renderer = lamp.GetComponent<MeshRenderer>();
-        var properties = new MaterialPropertyBlock();
-        renderer.GetPropertyBlock(properties);
-        Color idleColor = properties.GetColor("_Color");
         cat.enabled = false;
 
         for (int phase = 0; phase < PatrolProgress.FinalPhase; phase++)
@@ -54,25 +49,21 @@ public class PatrolAnomalyTests
             }
             else
             {
-                renderer.GetPropertyBlock(properties);
-                Assert.That(properties.GetColor("_Color").g, Is.LessThan(idleColor.g));
-#if NEKO_TEST_VIDEO
-                Vector3 direction = lamp.transform.position - cat.transform.position;
-                direction.y = 0f;
-                cat.transform.rotation = Quaternion.LookRotation(direction);
-                yield return new WaitForSeconds(0.35f);
-                VideoCapture.MarkPreview();
-#else
-                yield return null;
-#endif
+                var safeArea = GameObject.Find("ParkingLotSafeArea");
+                Assert.That(safeArea, Is.Not.Null);
                 Assert.That(clock.ClockText, Is.EqualTo(timeBeforeLap));
-                Assert.That(clock.TryResolveAnomaly(), Is.True);
+#if NEKO_TEST_VIDEO
+                yield return new WaitForSeconds(0.3f);
+                VideoCapture.MarkPreview();
+#endif
+                yield return FridgeSoundAnomalyTests.WalkTo(cat, safeArea.transform.position);
+                float deadline = Time.time + 5f;
+                while (!clock.IsDawn && Time.time < deadline)
+                    yield return null;
             }
             Assert.That(clock.IsAnomalyResolved(phase), Is.True);
             Assert.That(clock.TryResolveAnomaly(), Is.False);
             Assert.That(clock.ClockText, Is.EqualTo($"{(phase + 1) * 2:00}:00"));
-            renderer.GetPropertyBlock(properties);
-            Assert.That(properties.GetColor("_Color"), Is.EqualTo(idleColor));
 #if NEKO_TEST_VIDEO
             yield return new WaitForSeconds(0.35f);
 #endif
