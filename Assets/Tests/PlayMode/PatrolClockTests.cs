@@ -31,23 +31,37 @@ public class PatrolClockTests
 
         for (int point = 0; point < markers.Length; point++)
         {
-            Vector3 direction = markers[point].transform.position - cat.transform.position;
-            direction.y = 0f;
-            cat.transform.rotation = Quaternion.LookRotation(direction);
-            for (int step = 0; step < 80 && markers[point].activeSelf; step++)
-            {
-                cat.Step(Vector2.up, Vector2.zero, 0.04f);
-                yield return null;
-            }
-
-            AssertHighlights(markers, (point + 1) % markers.Length);
-            Assert.That(clock.ClockText, Is.EqualTo(point == markers.Length - 1 ? "02:00" : "00:00"));
+            yield return WalkToPoint(cat, markers[point], 0.04f);
+            if (point < markers.Length - 1)
+                AssertHighlights(markers, point + 1);
+            Assert.That(clock.ClockText, Is.EqualTo("00:00"));
         }
+        AssertHighlights(markers, -1);
+        Assert.That(clock.IsAnomalyActive, Is.True);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.3f);
+#endif
+        Assert.That(clock.TryResolveAnomaly(), Is.True);
+        AssertHighlights(markers, 0);
+        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
         Assert.That(clock.IsDawn, Is.False);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.5f);
 #endif
         cat.enabled = true;
+    }
+
+    internal static IEnumerator WalkToPoint(CatController cat, GameObject marker, float deltaTime)
+    {
+        Vector3 direction = marker.transform.position - cat.transform.position;
+        direction.y = 0f;
+        cat.transform.rotation = Quaternion.LookRotation(direction);
+        for (int step = 0; step < 80 && marker.activeSelf; step++)
+        {
+            cat.Step(Vector2.up, Vector2.zero, deltaTime);
+            yield return null;
+        }
+        Assert.That(marker.activeSelf, Is.False, marker.name);
     }
 
     private static void AssertHighlights(GameObject[] markers, int active)

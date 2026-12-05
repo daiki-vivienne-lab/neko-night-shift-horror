@@ -18,6 +18,7 @@ TESTS = (
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndAdvancesClockAfterLap",
+    "LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn",
 )
 
 
