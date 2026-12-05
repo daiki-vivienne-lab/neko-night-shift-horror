@@ -41,7 +41,8 @@ public class PatrolClockTests
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.3f);
 #endif
-        Assert.That(clock.TryResolveAnomaly(), Is.True);
+        yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
+        yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds + 0.2f);
         AssertHighlights(markers, 0);
         Assert.That(clock.ClockText, Is.EqualTo("02:00"));
         Assert.That(clock.IsDawn, Is.False);

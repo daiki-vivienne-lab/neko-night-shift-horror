@@ -7,6 +7,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2}
   - component: {fileID: 3}
+  - component: {fileID: 4}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -34,6 +35,10 @@ Camera:
   field of view: 60
   m_CullingMask: {serializedVersion: 2, m_Bits: 4294967295}
   m_TargetDisplay: 0
+--- !u!81 &4
+AudioListener:
+  m_GameObject: {fileID: 1}
+  m_Enabled: 1
 --- !u!1 &300
 GameObject:
   m_ObjectHideFlags: 0
@@ -855,7 +860,7 @@ MonoBehaviour:
   - {fileID: 420}
   - {fileID: 430}
   phaseAnomalies:
-  - {fileID: 444}
+  - {fileID: 452}
   - {fileID: 444}
   - {fileID: 444}
 --- !u!1 &410
@@ -990,6 +995,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59817357b663496e80838d45b65a314a, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+--- !u!1 &450
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 451}
+  - component: {fileID: 452}
+  m_Layer: 0
+  m_Name: RefrigeratedCaseAudio
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &451
+Transform:
+  m_GameObject: {fileID: 450}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -5, y: 0.35, z: 5.15}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!114 &452
+MonoBehaviour:
+  m_GameObject: {fileID: 450}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: e9f87bf2856a40a4bc123f1390cf14be, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  normalHum: {fileID: 8300000, guid: 5a80b3f609be4d63951b72386d0b88f7, type: 3}
+  alteredHum: {fileID: 8300000, guid: c6d8fa05875043d28647b7526dad3f99, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1014,3 +1047,4 @@ SceneRoots:
   - {fileID: 201}
   - {fileID: 401}
   - {fileID: 441}
+  - {fileID: 451}

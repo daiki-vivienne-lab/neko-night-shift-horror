@@ -32,7 +32,9 @@ public sealed class PatrolClock : MonoBehaviour
 
         if (IsAnomalyActive)
         {
-            if (Input.GetKeyDown(KeyCode.E))
+            PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];
+            anomaly.Tick(cat.position, Time.deltaTime);
+            if (!anomaly.RequiresInteraction || Input.GetKeyDown(KeyCode.E))
                 TryResolveAnomaly();
             return;
         }
@@ -79,7 +81,8 @@ public sealed class PatrolClock : MonoBehaviour
             };
         }
         GUI.Box(new Rect(Screen.width - 112f, 12f, 100f, 36f), ClockText, clockStyle);
-        if (IsAnomalyActive && phaseAnomalies[progress.Phase].CanResolve(cat.position))
+        if (IsAnomalyActive && phaseAnomalies[progress.Phase].RequiresInteraction &&
+            phaseAnomalies[progress.Phase].CanResolve(cat.position))
             GUI.Box(new Rect((Screen.width - 100f) / 2f, Screen.height - 64f, 100f, 36f), "E", clockStyle);
     }
 }
