@@ -17,6 +17,7 @@ TESTS = (
     "StartGameFromTitleActivatesGameScene",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
+    "PatrolHighlightsNextPointAndAdvancesClockAfterLap",
 )
 
 

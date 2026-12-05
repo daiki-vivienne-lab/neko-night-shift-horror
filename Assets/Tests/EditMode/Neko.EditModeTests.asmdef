@@ -1,0 +1,6 @@
+{
+    "name": "Neko.EditModeTests",
+    "references": ["Neko.Runtime"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
