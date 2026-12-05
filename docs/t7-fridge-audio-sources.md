@@ -1,6 +1,6 @@
 # T7 冷蔵ケース音の出典
 
-`FridgeHumNormal.wav` は本プロジェクト用に 60・120・240 Hz の正弦波を合成した、2秒のモノラル PCM ループです。`FridgeHumAltered.wav` は通常音の低い持続音に、間隔と長さの異なるうなりを加えた8秒のループです。うなりは 73・81 Hz を中心に、一般的な小型スピーカーでも再生しやすいよう 149・227・311 Hz の成分を含みます。この持続音の奥に、約 83〜91 Hz の基音と、約 280・515・790 Hz の共鳴を持つ低いうめきを重ねています。倍音と弱い息の成分を滑らかに膨らませ、1回の山がおよそ1.5〜2.6秒かけて盛衰します。外部の録音、声サンプル、ライブラリは使っていません。
+`FridgeHumNormal.wav` は本プロジェクト用に 60・120・240 Hz の正弦波を合成した、2秒のモノラル PCM ループです。`FridgeHumAltered.wav` は通常音の低い持続音に、間隔と長さの異なるうなりを加えた8秒のループです。うなりは 73・81 Hz を中心に、一般的な小型スピーカーでも再生しやすいよう 149・227・311 Hz の成分を含みます。この持続音の奥に、約 74〜81 Hz の基音（中心を 87 Hz から約 77.51 Hz へ、2半音下げています）と、約 280・515・790 Hz の共鳴を持つ低いうめきを重ねています。倍音と弱い息の成分を滑らかに膨らませ、1回の山がおよそ1.5〜2.6秒かけて盛衰します。外部の録音、声サンプル、ライブラリは使っていません。
 
 ## 変調音の再生成
 
@@ -29,6 +29,7 @@ voice_levels = (
 )
 formants = ((280, 90, 0.70), (515, 120, 0.49), (790, 140, 0.23))
 breath = (197.375, 248.625, 303.0, 361.125, 433.75, 489.375, 571.625, 647.0)
+pitch_ratio = 2 ** (-2 / 12)
 segment = 0
 pcm = bytearray()
 for i in range(rate * duration):
@@ -54,8 +55,11 @@ for i in range(rate * duration):
     phase -= 1.25 / 0.625 * math.cos(math.tau * 0.625 * t + 0.9)
     frequency = 87 + 2.55 * math.sin(math.tau * 0.5 * t)
     frequency += 1.25 * math.sin(math.tau * 0.625 * t + 0.9)
+    # Keep the formants at the same frequencies as the voiced pitch drops.
+    phase *= pitch_ratio
+    frequency *= pitch_ratio
     voiced = 0.0
-    for harmonic in range(1, 12):
+    for harmonic in range(1, 13):
         energy = sum(gain * math.exp(-0.5 * ((frequency * harmonic - center) / width) ** 2)
                      for center, width, gain in formants)
         if harmonic == 1:
