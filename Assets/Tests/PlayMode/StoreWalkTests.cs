@@ -13,6 +13,15 @@ public class StoreWalkTests
         yield return VideoCapture.Begin(nameof(CanWalkFromParkingLotThroughEntranceButNotThroughBackWall));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
+        var cat = Object.FindFirstObjectByType<CatController>();
+        var catBody = cat.GetComponent<CharacterController>();
+        cat.enabled = false;
+        catBody.enabled = false;
+#if NEKO_TEST_VIDEO
+        var camera = Camera.main;
+        var cameraPosition = camera.transform.localPosition;
+        var cameraRotation = camera.transform.localRotation;
+#endif
         var probe = new GameObject("Walk probe");
         try
         {
@@ -24,8 +33,6 @@ public class StoreWalkTests
             Assert.That(walker.isGrounded, Is.True, "Parking lot must support the walker.");
 
 #if NEKO_TEST_VIDEO
-            var camera = Camera.main;
-            camera.orthographic = false;
             camera.transform.SetParent(probe.transform, false);
             camera.transform.localPosition = new Vector3(0f, 0.4f, 0f);
             camera.transform.localRotation = Quaternion.identity;
@@ -58,12 +65,17 @@ public class StoreWalkTests
             Assert.That(probe.transform.position.z, Is.InRange(6.3f, 6.8f), "Back wall must stop the walker.");
 #if NEKO_TEST_VIDEO
             yield return new WaitForSeconds(0.5f);
-            camera.transform.SetParent(null, true);
 #endif
         }
         finally
         {
+#if NEKO_TEST_VIDEO
+            camera.transform.SetParent(cat.transform, false);
+            camera.transform.SetLocalPositionAndRotation(cameraPosition, cameraRotation);
+#endif
             Object.Destroy(probe);
+            catBody.enabled = true;
+            cat.enabled = true;
         }
     }
 }
