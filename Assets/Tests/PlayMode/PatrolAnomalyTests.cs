@@ -31,27 +31,35 @@ public class PatrolAnomalyTests
             {
                 var marker = clock.transform.Find($"PatrolPoint{point}").gameObject;
                 Assert.That(marker.activeSelf, Is.True);
-                yield return PatrolClockTests.WalkToPoint(cat, marker, 0.08f);
+                yield return PatrolClockTests.WalkToPoint(cat, marker, 0.1f);
                 Assert.That(clock.ClockText, Is.EqualTo(timeBeforeLap));
             }
 
             Assert.That(clock.IsAnomalyActive, Is.True);
             Assert.That(clock.IsAnomalyResolved(phase), Is.False);
-            renderer.GetPropertyBlock(properties);
-            Assert.That(properties.GetColor("_Color").g, Is.LessThan(idleColor.g));
-
-#if NEKO_TEST_VIDEO
-            Vector3 direction = lamp.transform.position - cat.transform.position;
-            direction.y = 0f;
-            cat.transform.rotation = Quaternion.LookRotation(direction);
-            yield return new WaitForSeconds(0.35f);
             if (phase == 0)
-                VideoCapture.MarkPreview();
+            {
+                yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
+                yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds + 0.2f);
+                yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 4.2f));
+            }
+            else
+            {
+                renderer.GetPropertyBlock(properties);
+                Assert.That(properties.GetColor("_Color").g, Is.LessThan(idleColor.g));
+#if NEKO_TEST_VIDEO
+                Vector3 direction = lamp.transform.position - cat.transform.position;
+                direction.y = 0f;
+                cat.transform.rotation = Quaternion.LookRotation(direction);
+                yield return new WaitForSeconds(0.35f);
+                if (phase == 1)
+                    VideoCapture.MarkPreview();
 #else
-            yield return null;
+                yield return null;
 #endif
-            Assert.That(clock.ClockText, Is.EqualTo(timeBeforeLap));
-            Assert.That(clock.TryResolveAnomaly(), Is.True);
+                Assert.That(clock.ClockText, Is.EqualTo(timeBeforeLap));
+                Assert.That(clock.TryResolveAnomaly(), Is.True);
+            }
             Assert.That(clock.IsAnomalyResolved(phase), Is.True);
             Assert.That(clock.TryResolveAnomaly(), Is.False);
             Assert.That(clock.ClockText, Is.EqualTo($"{(phase + 1) * 2:00}:00"));

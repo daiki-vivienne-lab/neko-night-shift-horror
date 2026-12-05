@@ -19,6 +19,7 @@ TESTS = (
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndAdvancesClockAfterLap",
     "LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn",
+    "FridgeHumReturnsOnlyAfterContinuousDwell",
 )
 
 
