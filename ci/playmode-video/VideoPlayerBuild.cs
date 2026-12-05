@@ -23,7 +23,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
             {
                 "TitleTransitionTests.StartGameFromTitleActivatesGameScene",
                 "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
-                "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall"
+                "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
+                "PatrolClockTests.PatrolHighlightsNextPointAndAdvancesClockAfterLap"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));
