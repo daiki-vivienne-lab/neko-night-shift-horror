@@ -4,12 +4,16 @@ public sealed class PatrolClock : MonoBehaviour
 {
     [SerializeField] private Transform cat;
     [SerializeField] private GameObject[] markers;
+    [SerializeField] private PatrolAnomaly[] phaseAnomalies;
 
     private const float ReachRadius = 0.5f;
     private readonly PatrolProgress progress = new PatrolProgress();
     private GUIStyle clockStyle;
 
     public bool IsDawn => progress.IsComplete;
+    public bool IsAnomalyResolved(int phase) => progress.IsAnomalyResolved(phase);
+
+    internal bool IsAnomalyActive => progress.IsAnomalyActive;
     internal string ClockText => $"{progress.Phase * 2:00}:00";
 
     private void Awake()
@@ -26,9 +30,36 @@ public sealed class PatrolClock : MonoBehaviour
         if (IsDawn)
             return;
 
-        Vector3 offset = cat.position - markers[progress.NextPoint].transform.position;
-        if (offset.sqrMagnitude <= ReachRadius * ReachRadius && progress.TryReach(progress.NextPoint))
-            UpdateHighlights();
+        if (IsAnomalyActive)
+        {
+            if (Input.GetKeyDown(KeyCode.E))
+                TryResolveAnomaly();
+            return;
+        }
+
+        int next = progress.NextPoint;
+        Vector3 offset = cat.position - markers[next].transform.position;
+        if (offset.sqrMagnitude > ReachRadius * ReachRadius || !progress.TryReach(next))
+            return;
+
+        UpdateHighlights();
+        if (IsAnomalyActive)
+            phaseAnomalies[progress.Phase].Begin();
+    }
+
+    internal bool TryResolveAnomaly()
+    {
+        if (!IsAnomalyActive)
+            return false;
+
+        PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];
+        if (!anomaly.CanResolve(cat.position))
+            return false;
+
+        anomaly.End();
+        progress.TryResolveAnomaly();
+        UpdateHighlights();
+        return true;
     }
 
     private void UpdateHighlights()
@@ -48,5 +79,7 @@ public sealed class PatrolClock : MonoBehaviour
             };
         }
         GUI.Box(new Rect(Screen.width - 112f, 12f, 100f, 36f), ClockText, clockStyle);
+        if (IsAnomalyActive && phaseAnomalies[progress.Phase].CanResolve(cat.position))
+            GUI.Box(new Rect((Screen.width - 100f) / 2f, Screen.height - 64f, 100f, 36f), "E", clockStyle);
     }
 }

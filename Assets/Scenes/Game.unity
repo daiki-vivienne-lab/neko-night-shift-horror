@@ -854,6 +854,10 @@ MonoBehaviour:
   - {fileID: 410}
   - {fileID: 420}
   - {fileID: 430}
+  phaseAnomalies:
+  - {fileID: 444}
+  - {fileID: 444}
+  - {fileID: 444}
 --- !u!1 &410
 GameObject:
   serializedVersion: 6
@@ -947,6 +951,45 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_Materials:
   - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+--- !u!1 &440
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 441}
+  - component: {fileID: 442}
+  - component: {fileID: 443}
+  - component: {fileID: 444}
+  m_Layer: 0
+  m_Name: PatrolLamp
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &441
+Transform:
+  m_GameObject: {fileID: 440}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.5, y: 0.35, z: 4.5}
+  m_LocalScale: {x: 0.32, y: 0.38, z: 0.32}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &442
+MeshFilter:
+  m_GameObject: {fileID: 440}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &443
+MeshRenderer:
+  m_GameObject: {fileID: 440}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+--- !u!114 &444
+MonoBehaviour:
+  m_GameObject: {fileID: 440}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 59817357b663496e80838d45b65a314a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -970,3 +1013,4 @@ SceneRoots:
   - {fileID: 141}
   - {fileID: 201}
   - {fileID: 401}
+  - {fileID: 441}
