@@ -51,4 +51,36 @@ public class AutoDoorSequenceTests
         door.Tick(true, 0.25f);
         Assert.That(door.CanResolve, Is.True);
     }
+
+    [Test]
+    public void OpenDoorSettlesClosedBeforeStartingAnomalousOpening()
+    {
+        var door = new AutoDoorSequence(1f, 0.5f, 2f, 5f, initialOpenFraction: 1f);
+        door.Tick(false, 1f, sensorActive: true);
+        Assert.That(door.OpenFraction, Is.EqualTo(1f));
+        door.Tick(true, 0.25f);
+        Assert.That(door.OpenFraction, Is.EqualTo(0.5f));
+        door.Tick(true, 0.25f);
+        Assert.That(door.OpenFraction, Is.Zero);
+        door.Tick(true, 0.75f);
+        Assert.That(door.OpenFraction, Is.Zero);
+        door.Tick(true, 0.25f);
+        door.Tick(true, 0.25f);
+        Assert.That(door.OpenFraction, Is.EqualTo(0.5f));
+    }
+
+    [Test]
+    public void AnomalousClosingWaitsUntilTheDoorwayIsClear()
+    {
+        var door = new AutoDoorSequence(1f, 0.5f, 2f, 5f);
+        door.Tick(true, 1f);
+        door.Tick(true, 0.5f);
+        door.Tick(true, 2f);
+        door.Tick(false, 1f, doorwayOccupied: true);
+        Assert.That(door.OpenFraction, Is.EqualTo(1f));
+        Assert.That(door.CycleComplete, Is.False);
+        door.Tick(false, 0.5f);
+        Assert.That(door.OpenFraction, Is.Zero);
+        Assert.That(door.CanResolve, Is.False);
+    }
 }

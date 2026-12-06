@@ -1,6 +1,6 @@
 internal sealed class AutoDoorSequence
 {
-    private enum Stage { Waiting, Opening, Holding, Closing, Closed }
+    private enum Stage { Settling, Waiting, Opening, Holding, Closing, Closed }
 
     private const float ClosedConfirmationSeconds = 0.25f;
     private readonly float triggerDelay;
@@ -10,24 +10,34 @@ internal sealed class AutoDoorSequence
     private Stage stage;
     private float elapsed;
 
-    internal AutoDoorSequence(float triggerDelay, float slideSeconds, float holdSeconds, float resolveSeconds)
+    internal AutoDoorSequence(float triggerDelay, float slideSeconds, float holdSeconds, float resolveSeconds,
+        float initialOpenFraction = 0f)
     {
         this.triggerDelay = triggerDelay;
         this.slideSeconds = slideSeconds;
         this.holdSeconds = holdSeconds;
         away = new ContinuousDwell(resolveSeconds);
+        OpenFraction = initialOpenFraction;
+        stage = initialOpenFraction > 0f ? Stage.Settling : Stage.Waiting;
     }
 
     internal float OpenFraction { get; private set; }
     internal bool CycleComplete => stage == Stage.Closed;
     internal bool CanResolve => CycleComplete && elapsed >= ClosedConfirmationSeconds && away.IsComplete;
 
-    internal void Tick(bool isAway, float deltaTime)
+    internal void Tick(bool isAway, float deltaTime, bool doorwayOccupied = false, bool sensorActive = false)
     {
         away.Update(isAway, deltaTime);
         elapsed += deltaTime;
         switch (stage)
         {
+            case Stage.Settling:
+                OpenFraction = sensorActive || doorwayOccupied
+                    ? System.Math.Min(OpenFraction + deltaTime / slideSeconds, 1f)
+                    : System.Math.Max(OpenFraction - deltaTime / slideSeconds, 0f);
+                if (OpenFraction == 0f)
+                    Advance(Stage.Waiting);
+                break;
             case Stage.Waiting:
                 if (!isAway)
                     elapsed = 0f;
@@ -44,7 +54,9 @@ internal sealed class AutoDoorSequence
                     Advance(Stage.Closing);
                 break;
             case Stage.Closing:
-                OpenFraction = System.Math.Max(1f - elapsed / slideSeconds, 0f);
+                OpenFraction = doorwayOccupied
+                    ? System.Math.Min(OpenFraction + deltaTime / slideSeconds, 1f)
+                    : System.Math.Max(OpenFraction - deltaTime / slideSeconds, 0f);
                 if (OpenFraction == 0f)
                     Advance(Stage.Closed);
                 break;
