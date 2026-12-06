@@ -6,6 +6,9 @@ using UnityEngine.TestTools;
 
 public class AutoDoorAnomalyTests
 {
+    internal const float ClosedX = 0f;
+    internal const float OpenX = 2.9f;
+
     [UnityTest]
     public IEnumerator DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock()
     {
@@ -17,51 +20,76 @@ public class AutoDoorAnomalyTests
         var cat = Object.FindFirstObjectByType<CatController>();
         var door = Object.FindFirstObjectByType<AutoDoorAnomaly>();
         cat.enabled = false;
-        float parkedX = door.transform.localPosition.x;
+        Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX));
+        var near = new Vector3(0f, 0.02f, -5.1f);
+        var far = new Vector3(0f, 0.02f, -3.2f);
+        cat.transform.rotation = Quaternion.Euler(0f, 165f, 0f);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.4f);
+#endif
+        yield return WalkFacingDoor(cat, near);
+        yield return WaitForDoor(door, OpenX);
+        yield return WalkFacingDoor(cat, far);
+        yield return WaitForDoor(door, ClosedX);
 
         yield return ReachPatrolPoints(clock, cat);
         Assert.That(clock.IsAnomalyActive, Is.True);
-        Assert.That(door.transform.localPosition.x, Is.EqualTo(parkedX));
+        Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX));
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
         yield return WaitForClock(clock, "02:00");
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
         yield return ReachPatrolPoints(clock, cat);
         Assert.That(clock.IsAnomalyActive, Is.True);
-        float closedX = door.transform.localPosition.x;
-        Assert.That(closedX, Is.LessThan(parkedX));
+        Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX).Within(0.01f));
 
-        var near = new Vector3(0f, 0.02f, -5.1f);
-        var far = new Vector3(0f, 0.02f, -3.2f);
         MoveCat(cat, near);
         yield return new WaitForSeconds(0.95f);
-        Assert.That(door.transform.localPosition.x, Is.EqualTo(closedX).Within(0.01f));
+        Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX).Within(0.01f));
         Assert.That(clock.ClockText, Is.EqualTo("02:00"));
 
-        MoveCat(cat, far);
-        yield return WaitForDoor(door, parkedX);
+        yield return WalkFacingDoor(cat, far);
+        yield return WaitForDoor(door, OpenX);
 #if NEKO_TEST_VIDEO
         VideoCapture.MarkPreview();
 #endif
         Assert.That(clock.ClockText, Is.EqualTo("02:00"));
-        MoveCat(cat, near);
-        yield return WaitForDoor(door, closedX);
+        yield return WalkFacingDoor(cat, near);
+        yield return WaitForDoor(door, ClosedX);
         Assert.That(clock.IsAnomalyResolved(1), Is.False);
         Assert.That(clock.ClockText, Is.EqualTo("02:00"));
 
-        MoveCat(cat, far);
-        yield return new WaitForSeconds(3.9f);
+        yield return WalkFacingDoor(cat, far);
+        yield return new WaitForSeconds(3.05f);
         Assert.That(clock.ClockText, Is.EqualTo("02:00"), "Returning to the door must reset the absence timer.");
         yield return WaitForClock(clock, "04:00");
         Assert.That(clock.IsAnomalyResolved(1), Is.True);
         Assert.That(clock.IsAnomalyActive, Is.False);
         yield return null;
         Assert.That(clock.ClockText, Is.EqualTo("04:00"));
-        Assert.That(door.transform.localPosition.x, Is.EqualTo(parkedX).Within(0.01f));
+        Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX).Within(0.01f));
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.5f);
 #endif
+        yield return WalkFacingDoor(cat, near);
+        yield return WaitForDoor(door, OpenX);
+        Assert.That(clock.ClockText, Is.EqualTo("04:00"));
         cat.enabled = true;
+    }
+
+    private static IEnumerator WalkFacingDoor(CatController cat, Vector3 target)
+    {
+        for (int i = 0; i < 80; i++)
+        {
+            Vector3 offset = target - cat.transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude <= 0.025f)
+                yield break;
+            Vector3 direction = cat.transform.InverseTransformDirection(offset.normalized);
+            cat.Step(new Vector2(direction.x, direction.z), Vector2.zero, 0.05f);
+            yield return null;
+        }
+        Assert.Fail($"Cat could not reach {target}.");
     }
 
     private static IEnumerator ReachPatrolPoints(PatrolClock clock, CatController cat)
@@ -85,7 +113,7 @@ public class AutoDoorAnomalyTests
         body.enabled = true;
     }
 
-    private static IEnumerator WaitForDoor(AutoDoorAnomaly door, float x)
+    internal static IEnumerator WaitForDoor(AutoDoorAnomaly door, float x)
     {
         float deadline = Time.time + 6f;
         while (Mathf.Abs(door.transform.localPosition.x - x) > 0.01f && Time.time < deadline)

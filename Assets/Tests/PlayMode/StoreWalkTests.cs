@@ -14,68 +14,46 @@ public class StoreWalkTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var cat = Object.FindFirstObjectByType<CatController>();
-        var catBody = cat.GetComponent<CharacterController>();
+        var door = Object.FindFirstObjectByType<AutoDoorAnomaly>();
+        var body = cat.GetComponent<CharacterController>();
+        Assert.That(door.transform.localPosition.x, Is.EqualTo(AutoDoorAnomalyTests.ClosedX));
         cat.enabled = false;
-        catBody.enabled = false;
+        cat.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 #if NEKO_TEST_VIDEO
-        var camera = Camera.main;
-        var cameraPosition = camera.transform.localPosition;
-        var cameraRotation = camera.transform.localRotation;
+        yield return new WaitForSeconds(0.45f);
 #endif
-        var probe = new GameObject("Walk probe");
-        try
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -5.25f));
+        yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.OpenX);
+#if NEKO_TEST_VIDEO
+        VideoCapture.MarkPreview();
+#endif
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -9.3f));
+        Assert.That(cat.transform.position.z, Is.LessThan(-9f));
+        Assert.That(body.isGrounded, Is.True, "Parking lot must support the cat.");
+        cat.transform.rotation = Quaternion.identity;
+        yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.ClosedX);
+
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -8.05f));
+        yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.OpenX);
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -3.8f));
+        Assert.That(cat.transform.position.z, Is.GreaterThan(-4f), "Entrance must be passable from outside.");
+        Assert.That(body.isGrounded, Is.True, "Store floor must support the cat.");
+        yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.ClosedX);
+
+        cat.transform.rotation = Quaternion.identity;
+        for (int i = 0; i < 65; i++)
         {
-            probe.transform.position = new Vector3(0f, 1f, -10f);
-            var walker = probe.AddComponent<CharacterController>();
-            walker.height = 1f;
-            walker.radius = 0.25f;
-            walker.Move(Vector3.down * 2f);
-            Assert.That(walker.isGrounded, Is.True, "Parking lot must support the walker.");
-
+            cat.Step(Vector2.up, Vector2.zero, 0.08f);
 #if NEKO_TEST_VIDEO
-            camera.transform.SetParent(probe.transform, false);
-            camera.transform.localPosition = new Vector3(0f, 0.4f, 0f);
-            camera.transform.localRotation = Quaternion.identity;
-            yield return new WaitForSeconds(0.5f);
-#endif
-            for (int i = 0; i < 45; i++)
-            {
-                walker.Move(new Vector3(0f, -0.05f, 0.25f));
-#if NEKO_TEST_VIDEO
-                yield return null;
-#endif
-            }
-
-            Assert.That(probe.transform.position.z, Is.GreaterThan(0f), "Entrance must be passable.");
-            Assert.That(walker.isGrounded, Is.True, "Store floor must support the walker.");
-
-#if NEKO_TEST_VIDEO
-            VideoCapture.MarkPreview();
-#endif
-            CollisionFlags hits = CollisionFlags.None;
-            for (int i = 0; i < 40; i++)
-            {
-                hits |= walker.Move(new Vector3(0f, -0.05f, 0.25f));
-#if NEKO_TEST_VIDEO
-                yield return null;
-#endif
-            }
-
-            Assert.That(hits.HasFlag(CollisionFlags.Sides), Is.True);
-            Assert.That(probe.transform.position.z, Is.InRange(6.3f, 6.8f), "Back wall must stop the walker.");
-#if NEKO_TEST_VIDEO
-            yield return new WaitForSeconds(0.5f);
+            yield return null;
 #endif
         }
-        finally
-        {
+
+        Assert.That(body.collisionFlags.HasFlag(CollisionFlags.Sides), Is.True);
+        Assert.That(cat.transform.position.z, Is.InRange(6.55f, 6.8f), "Back wall must stop the cat.");
 #if NEKO_TEST_VIDEO
-            camera.transform.SetParent(cat.transform, false);
-            camera.transform.SetLocalPositionAndRotation(cameraPosition, cameraRotation);
+        yield return new WaitForSeconds(0.5f);
 #endif
-            Object.Destroy(probe);
-            catBody.enabled = true;
-            cat.enabled = true;
-        }
+        cat.enabled = true;
     }
 }
