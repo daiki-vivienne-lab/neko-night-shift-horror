@@ -1,6 +1,6 @@
 # T9 駐車場の環境音
 
-`ParkingLotWind.wav` は本プロジェクト用の自作合成音です。外部録音・素材は使用していません。帯域を抑えた擬似風音に緩い揺れをつけ、短い虫の鳴き声を正弦波から合成して重ねた6秒のモノラル PCM ループです。リポジトリのルートで Python 3 の標準ライブラリだけで再生成できます。
+`ParkingLotWind.wav` は本プロジェクト用の自作合成音です。外部録音・素材は使用していません。帯域を抑えた擬似風音に緩い揺れをつけ、鈴虫をイメージした3回の小さな鳴きを正弦波から合成して重ねた6秒のモノラル PCM ループです。リポジトリのルートで Python 3 の標準ライブラリだけで再生成できます。鳴きは約2 kHzの細い共鳴を軸に、数粒に分かれて緩やかに立ち上がり、余韻を残して減衰します。
 
 ```python
 import math
@@ -13,11 +13,11 @@ rng = random.Random(901)
 partials = [(rng.randint(390, 1860) / duration,
              rng.uniform(0.0018, 0.006), rng.uniform(0, math.tau))
             for _ in range(48)]
-chirps = (
-    (0.68, 0.12, 1410, 0.025), (0.87, 0.10, 1470, 0.019),
-    (2.52, 0.13, 1300, 0.022), (2.75, 0.11, 1380, 0.019),
-    (4.07, 0.10, 1510, 0.021), (4.27, 0.14, 1420, 0.025),
-    (4.52, 0.10, 1450, 0.017),
+# Start, length, carrier frequency, gain, pulse rate, and phase offset.
+calls = (
+    (0.67, 0.57, 1975, 0.011, 7.6, 0.20),
+    (2.51, 0.69, 2010, 0.0115, 6.8, 0.36),
+    (4.40, 0.52, 1955, 0.0095, 8.0, 0.10),
 )
 frames = bytearray()
 for sample in range(rate * duration):
@@ -27,12 +27,17 @@ for sample in range(rate * duration):
     swell = 0.70 + 0.16 * math.cos(math.tau * t / duration)
     swell += 0.08 * math.sin(3 * math.tau * t / duration)
     insects = 0.0
-    for onset, length, pitch, gain in chirps:
+    for onset, length, pitch, gain, pulse_rate, offset in calls:
         age = t - onset
         if 0 <= age < length:
-            shape = math.sin(math.pi * age / length) ** 2
-            angle = math.tau * age * (pitch + 55 * age / length)
-            insects += gain * shape * (0.8 + 0.2 * math.sin(math.tau * 27 * age)) * math.sin(angle)
+            attack = min(age / 0.075, 1)
+            release = min((length - age) / 0.24, 1)
+            shape = math.sin(math.pi * attack / 2) ** 2
+            shape *= math.sin(math.pi * release / 2) ** 2
+            grains = 0.56 + 0.44 * math.sin(math.pi * (pulse_rate * age + offset)) ** 2
+            phase = math.tau * pitch * age + 0.12 * math.sin(math.tau * 4.1 * age)
+            resonances = math.sin(phase) + 0.16 * math.sin(phase + math.tau * 17 * age)
+            insects += gain * shape * grains * resonances
     frames.extend(struct.pack("<h", round(32768 * (1.65 * wind * swell + insects))))
 
 with wave.open("Assets/Audio/ParkingLotWind.wav", "wb") as wav:
