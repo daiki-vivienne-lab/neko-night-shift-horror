@@ -37,8 +37,8 @@ public sealed class DawnEnding : MonoBehaviour
         if (sequence.TryStart(clock.IsDawn))
         {
             cat.enabled = false;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+            UnityEngine.Cursor.visible = true;
             interiorFill.enabled = true;
             return;
         }

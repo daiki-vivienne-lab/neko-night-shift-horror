@@ -46,8 +46,8 @@ public class DawnEndingTests
         yield return null;
         Assert.That(clock.IsAnomalyResolved(2), Is.True);
         Assert.That(cat.enabled, Is.False);
-        Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
-        Assert.That(Cursor.visible, Is.True);
+        Assert.That(UnityEngine.Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+        Assert.That(UnityEngine.Cursor.visible, Is.True);
         Assert.That(fill.enabled, Is.True);
         Assert.That(ending.GetComponent<UIDocument>(), Is.Null);
 
@@ -86,7 +86,7 @@ public class DawnEndingTests
         while (SceneManager.GetActiveScene().name != "Title" && Time.realtimeSinceStartup < deadline)
             yield return null;
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Title"));
-        Assert.That(Cursor.visible, Is.True);
+        Assert.That(UnityEngine.Cursor.visible, Is.True);
         var title = Object.FindFirstObjectByType<TitleMenu>();
         Assert.That(title, Is.Not.Null);
 #if NEKO_TEST_VIDEO
