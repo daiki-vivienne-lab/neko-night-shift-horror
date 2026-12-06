@@ -7,29 +7,18 @@ public sealed class DawnEnding : MonoBehaviour
     [SerializeField] private PatrolClock clock;
     [SerializeField] private CatController cat;
     [SerializeField] private Camera view;
-    [SerializeField] private Light sceneLight;
+    [SerializeField] private Light windowLight;
+    [SerializeField] private Light parkingLight;
 
     private readonly DawnSequence sequence = new DawnSequence();
-    private float nightIntensity;
     private Color nightSky;
-    private Light interiorFill;
     private PanelSettings panelSettings;
     private ThemeStyleSheet theme;
     private bool returning;
 
     private void Awake()
     {
-        nightIntensity = sceneLight.intensity;
         nightSky = view.backgroundColor;
-        var fill = new GameObject("Dawn interior light");
-        fill.transform.SetParent(transform, false);
-        fill.transform.localPosition = new Vector3(0f, 2.5f, 0f);
-        interiorFill = fill.AddComponent<Light>();
-        interiorFill.type = LightType.Point;
-        interiorFill.range = 12f;
-        interiorFill.color = new Color(1f, 0.87f, 0.70f);
-        interiorFill.intensity = 0f;
-        interiorFill.enabled = false;
     }
 
     private void LateUpdate()
@@ -39,7 +28,8 @@ public sealed class DawnEnding : MonoBehaviour
             cat.enabled = false;
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
-            interiorFill.enabled = true;
+            windowLight.enabled = true;
+            parkingLight.enabled = true;
             return;
         }
 
@@ -48,8 +38,8 @@ public sealed class DawnEnding : MonoBehaviour
 
         sequence.Tick(Time.deltaTime);
         float blend = Mathf.SmoothStep(0f, 1f, sequence.Brightness);
-        sceneLight.intensity = Mathf.Lerp(nightIntensity, nightIntensity * 1.65f, blend);
-        interiorFill.intensity = 3.2f * blend;
+        windowLight.intensity = 3.2f * blend;
+        parkingLight.intensity = 2.4f * blend;
         view.backgroundColor = Color.Lerp(nightSky, new Color(0.67f, 0.78f, 0.88f), blend);
         if (sequence.ShowEnding)
             BuildEndingPanel();
