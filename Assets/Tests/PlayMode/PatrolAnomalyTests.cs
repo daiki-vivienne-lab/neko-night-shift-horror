@@ -50,7 +50,7 @@ public class PatrolAnomalyTests
                 while (!clock.IsAnomalyResolved(phase) && Time.time < deadline)
                     yield return null;
                 Assert.That(clock.IsAnomalyResolved(phase), Is.True);
-                Assert.That(door.transform.localPosition.x, Is.GreaterThan(0f));
+                Assert.That(door.transform.localPosition.x, Is.EqualTo(AutoDoorAnomalyTests.ClosedX).Within(0.01f));
             }
             else
             {
