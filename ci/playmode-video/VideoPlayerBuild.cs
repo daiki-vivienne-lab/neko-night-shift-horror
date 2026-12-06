@@ -29,7 +29,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "FridgeSoundAnomalyTests.FridgeHumReturnsOnlyAfterContinuousDwell",
                 "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
                 "ParkingLotLightAnomalyTests.ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
-                "OutdoorAmbienceTests.OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves"
+                "OutdoorAmbienceTests.OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
+                "DawnEndingTests.DawnBrightensStoreAndEndingButtonReturnsToTitle"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));
