@@ -862,6 +862,7 @@ GameObject:
   m_Component:
   - component: {fileID: 401}
   - component: {fileID: 402}
+  - component: {fileID: 403}
   m_Layer: 0
   m_Name: Patrol
   m_TagString: Untagged
@@ -894,6 +895,17 @@ MonoBehaviour:
   - {fileID: 452}
   - {fileID: 85}
   - {fileID: 145}
+--- !u!114 &403
+MonoBehaviour:
+  m_GameObject: {fileID: 400}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: ac9eafbc7d5f444e83a75e91429eafcc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  clock: {fileID: 402}
+  cat: {fileID: 303}
+  view: {fileID: 3}
+  sceneLight: {fileID: 202}
 --- !u!1 &410
 GameObject:
   serializedVersion: 6

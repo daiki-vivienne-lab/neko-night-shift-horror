@@ -23,6 +23,7 @@ TESTS = (
     "DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
     "ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
     "OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
+    "DawnBrightensStoreAndEndingButtonReturnsToTitle",
 )
 
 
