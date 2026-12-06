@@ -5,6 +5,11 @@ public sealed class ParkingLotLightAnomaly : PatrolAnomaly
     [SerializeField] private MeshRenderer lampHead;
     [SerializeField] private GameObject safeAreaMarker;
     [SerializeField] private AudioClip outdoorLoop;
+    [SerializeField] private Transform listener;
+    [SerializeField] private float doorwayZ = -7f;
+    [SerializeField, Min(0.01f)] private float outdoorFadeDistance = 0.85f;
+
+    private const float OutdoorVolume = 0.65f;
 
     [SerializeField, Min(0.01f)] private float dwellSeconds = 3f;
 
@@ -36,12 +41,22 @@ public sealed class ParkingLotLightAnomaly : PatrolAnomaly
         ambience.loop = true;
         ambience.spatialBlend = 1f;
         ambience.rolloffMode = AudioRolloffMode.Linear;
-        ambience.minDistance = 1.5f;
-        ambience.maxDistance = 7f;
-        ambience.volume = 0.55f;
+        ambience.minDistance = 4f;
+        ambience.maxDistance = 14f;
+        UpdateAmbienceVolume();
         ambience.clip = outdoorLoop;
         ambience.Play();
         SetLit(true);
+    }
+
+    private void LateUpdate()
+    {
+        UpdateAmbienceVolume();
+    }
+
+    private void UpdateAmbienceVolume()
+    {
+        ambience.volume = OutdoorVolume * OutdoorAmbienceLevel.AtPosition(listener.position.z, doorwayZ, outdoorFadeDistance);
     }
 
     public override void Begin()

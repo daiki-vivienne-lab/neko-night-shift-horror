@@ -93,7 +93,7 @@ public class ParkingLotLightAnomalyTests
         Assert.That(outside.mute, Is.True);
     }
 
-    private static IEnumerator ReachPatrolPoints(PatrolClock clock, CatController cat)
+    internal static IEnumerator ReachPatrolPoints(PatrolClock clock, CatController cat)
     {
         for (int point = 1; point <= PatrolProgress.PointCount; point++)
         {
@@ -105,7 +105,7 @@ public class ParkingLotLightAnomalyTests
         }
     }
 
-    private static void MoveCat(CatController cat, Vector3 position)
+    internal static void MoveCat(CatController cat, Vector3 position)
     {
         var body = cat.GetComponent<CharacterController>();
         body.enabled = false;
@@ -122,7 +122,7 @@ public class ParkingLotLightAnomalyTests
         Assert.That(light.enabled, Is.EqualTo(lit));
     }
 
-    private static IEnumerator WaitForClock(PatrolClock clock, string text)
+    internal static IEnumerator WaitForClock(PatrolClock clock, string text)
     {
         float deadline = Time.time + 7f;
         while (clock.ClockText != text && Time.time < deadline)

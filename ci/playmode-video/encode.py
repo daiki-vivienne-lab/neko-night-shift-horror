@@ -22,6 +22,7 @@ TESTS = (
     "FridgeHumReturnsOnlyAfterContinuousDwell",
     "DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
     "ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
+    "OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
 )
 
 

@@ -695,6 +695,9 @@ MonoBehaviour:
   lampHead: {fileID: 153}
   safeAreaMarker: {fileID: 440}
   outdoorLoop: {fileID: 8300000, guid: 9c4e301896e046ab8fe76fb04a740b93, type: 3}
+  listener: {fileID: 2}
+  doorwayZ: -7
+  outdoorFadeDistance: 0.85
   dwellSeconds: 3
 --- !u!1 &150
 GameObject:
