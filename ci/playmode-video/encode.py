@@ -18,9 +18,11 @@ TESTS = (
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndAdvancesClockAfterLap",
-    "LampAnomalyBlocksClockUntilResolvedAndStopsAtDawn",
+    "PatrolAnomaliesResolveInOrderAndStopAtDawn",
     "FridgeHumReturnsOnlyAfterContinuousDwell",
     "DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
+    "ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
+    "OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
 )
 
 
