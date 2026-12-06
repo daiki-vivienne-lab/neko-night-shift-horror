@@ -1,6 +1,6 @@
 # T9 駐車場の環境音
 
-`ParkingLotWind.wav` は本プロジェクト用の自作合成音です。外部録音・素材は使用していません。帯域を抑えた擬似風音に緩い揺れをつけ、鈴虫をイメージした3回の小さな鳴きを正弦波から合成して重ねた6秒のモノラル PCM ループです。リポジトリのルートで Python 3 の標準ライブラリだけで再生成できます。鳴きは 4.73〜4.86 kHz の狭い帯域に置き、強さと間隔の異なる短い羽音をまとめてトリルにしています。最後の数粒は小さくして余韻を残します。
+`ParkingLotWind.wav` は本プロジェクト用の自作合成音です。外部録音・素材は使用していません。帯域を抑えた擬似風音に緩い揺れをつけ、鈴虫をイメージした5回の小さな鳴きを正弦波から合成して重ねた6秒のモノラル PCM ループです。リポジトリのルートで Python 3 の標準ライブラリだけで再生成できます。鳴きは 4.73〜4.86 kHz の狭い帯域に置き、強さと間隔の異なる短い羽音をまとめてトリルにしています。最後の数粒は小さくして余韻を残します。3種類のトリルを再利用し、鳴き終わりから次に鳴くまでの間隔はループ境界を含めて約 0.68〜0.90 秒です。
 
 周波数の参考は、前翅の共鳴を約 4.6 kHz と報告した鈴虫の研究の要旨です。試作用の周波数とリズムは合成時に設定しました。 [Saga ほか、Research Square プレプリント](https://sciety.org/articles/activity/10.21203/rs.3.rs-9751662/v1)
 
@@ -17,11 +17,13 @@ partials = [(rng.randint(390, 1860) / duration,
             for _ in range(48)]
 # Each trill has a single carrier and a sequence of wing strokes.
 # Stroke times are relative to the call start, with time in seconds.
-calls = (
-    (0.52, 4790, 0.0145, (0.000, 0.039, 0.083, 0.128, 0.168, 0.216, 0.266, 0.321)),
-    (2.19, 4860, 0.0140, (0.000, 0.038, 0.078, 0.122, 0.163, 0.207, 0.254, 0.300, 0.353, 0.411)),
-    (4.37, 4730, 0.0125, (0.000, 0.043, 0.086, 0.133, 0.182, 0.238, 0.297)),
+trills = (
+    (4790, 0.0145, (0.000, 0.039, 0.083, 0.128, 0.168, 0.216, 0.266, 0.321)),
+    (4860, 0.0140, (0.000, 0.038, 0.078, 0.122, 0.163, 0.207, 0.254, 0.300, 0.353, 0.411)),
+    (4730, 0.0125, (0.000, 0.043, 0.086, 0.133, 0.182, 0.238, 0.297)),
 )
+# (start time in seconds, trill index)
+schedule = ((0.33, 0), (1.43, 1), (2.69, 2), (3.73, 0), (5.02, 1))
 stroke_length = 0.065
 frames = bytearray()
 for sample in range(rate * duration):
@@ -31,8 +33,9 @@ for sample in range(rate * duration):
     swell = 0.70 + 0.16 * math.cos(math.tau * t / duration)
     swell += 0.08 * math.sin(3 * math.tau * t / duration)
     insects = 0.0
-    for onset, pitch, gain, strokes in calls:
-        age = t - onset
+    for onset, trill_index in schedule:
+        pitch, gain, strokes = trills[trill_index]
+        age = (sample - round(onset * rate)) / rate
         if not 0 <= age < strokes[-1] + stroke_length:
             continue
         amplitude = 0.0
