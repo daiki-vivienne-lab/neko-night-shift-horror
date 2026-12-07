@@ -54,6 +54,10 @@ public sealed class PatrolClock : MonoBehaviour
             return;
         }
 
+        // The last anomaly can resolve before dawn, leaving no next patrol point.
+        if (progress.IsComplete)
+            return;
+
         if (IsAnomalyActive)
         {
             PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];

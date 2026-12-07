@@ -64,7 +64,12 @@ public class PatrolAnomalyTests
         }
 
         Assert.That(clock.IsDawn, Is.False);
-        yield return null;
+        int minuteAfterFinalResolution = clock.MinuteOfShift;
+        var firstPoint = clock.transform.Find("PatrolPoint1");
+        ParkingLotLightAnomalyTests.MoveCat(cat, firstPoint.position);
+        yield return new WaitForSeconds(1f);
+        Assert.That(clock.MinuteOfShift, Is.GreaterThan(minuteAfterFinalResolution));
+        Assert.That(clock.IsDawn, Is.False);
         Assert.That(clock.IsAnomalyActive, Is.False);
         var finishedDoor = Object.FindFirstObjectByType<AutoDoorAnomaly>();
         Assert.That(finishedDoor.CanResolve(cat.transform.position), Is.False);
