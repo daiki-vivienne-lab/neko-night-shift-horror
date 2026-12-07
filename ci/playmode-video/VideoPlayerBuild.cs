@@ -35,7 +35,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "AutonomousClockTests.IdleShiftReachesDawnAndShowsEnding",
                 "AutonomousClockTests.ResolvingFridgeDoesNotChangeClockRate",
                 "AutonomousClockTests.UnresolvedFridgeIsClearedAtDawn",
-                "StoreEmployeeTests.EmployeeAtCheckoutShowsDamageAndDeath"
+                "StoreEmployeeTests.EmployeeAtCheckoutShowsDamageAndDeath",
+                "MonsterApproachTests.MonsterApproachesEmployeeAndSpawnsSoonerDuringNeglect"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));
