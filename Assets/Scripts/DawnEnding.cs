@@ -7,7 +7,7 @@ public sealed class DawnEnding : MonoBehaviour
     [SerializeField] private PatrolClock clock;
     [SerializeField] private CatController cat;
     [SerializeField] private Camera view;
-    [SerializeField] private Light windowLight;
+    [SerializeField] private Light[] windowLights;
     [SerializeField] private Light parkingLight;
 
     private readonly DawnSequence sequence = new DawnSequence();
@@ -28,7 +28,8 @@ public sealed class DawnEnding : MonoBehaviour
             cat.enabled = false;
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
-            windowLight.enabled = true;
+            foreach (Light light in windowLights)
+                light.enabled = true;
             parkingLight.enabled = true;
             return;
         }
@@ -38,7 +39,8 @@ public sealed class DawnEnding : MonoBehaviour
 
         sequence.Tick(Time.deltaTime);
         float blend = Mathf.SmoothStep(0f, 1f, sequence.Brightness);
-        windowLight.intensity = 3.2f * blend;
+        foreach (Light light in windowLights)
+            light.intensity = 3.2f * blend;
         parkingLight.intensity = 2.4f * blend;
         view.backgroundColor = Color.Lerp(nightSky, new Color(0.67f, 0.78f, 0.88f), blend);
         if (sequence.ShowEnding)
