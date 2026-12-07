@@ -24,14 +24,17 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "TitleTransitionTests.StartGameFromTitleActivatesGameScene",
                 "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
-                "PatrolClockTests.PatrolHighlightsNextPointAndAdvancesClockAfterLap",
-                "PatrolAnomalyTests.PatrolAnomaliesResolveInOrderAndStopAtDawn",
+                "PatrolClockTests.PatrolHighlightsNextPointAndRestartsAfterResolution",
+                "PatrolAnomalyTests.PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled",
                 "FridgeSoundAnomalyTests.FridgeHumReturnsOnlyAfterContinuousDwell",
-                "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
-                "ParkingLotLightAnomalyTests.ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
+                "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly",
+                "ParkingLotLightAnomalyTests.ParkingLightFlickersAndSafeDwellRestoresAmbience",
                 "OutdoorAmbienceTests.OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
                 "DawnEndingTests.DawnBrightensStoreAndEndingButtonReturnsToTitle",
-                "ShiftSmokeTests.ShiftRunsFromTitleThroughAllAnomaliesToDawn"
+                "ShiftSmokeTests.ShiftRunsFromTitleThroughAllAnomaliesToDawn",
+                "AutonomousClockTests.IdleShiftReachesDawnAndShowsEnding",
+                "AutonomousClockTests.ResolvingFridgeDoesNotChangeClockRate",
+                "AutonomousClockTests.UnresolvedFridgeIsClearedAtDawn"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));

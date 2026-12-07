@@ -17,14 +17,17 @@ TESTS = (
     "StartGameFromTitleActivatesGameScene",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
-    "PatrolHighlightsNextPointAndAdvancesClockAfterLap",
-    "PatrolAnomaliesResolveInOrderAndStopAtDawn",
+    "PatrolHighlightsNextPointAndRestartsAfterResolution",
+    "PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled",
     "FridgeHumReturnsOnlyAfterContinuousDwell",
-    "DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
-    "ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
+    "DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly",
+    "ParkingLightFlickersAndSafeDwellRestoresAmbience",
     "OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
     "DawnBrightensStoreAndEndingButtonReturnsToTitle",
     "ShiftRunsFromTitleThroughAllAnomaliesToDawn",
+    "IdleShiftReachesDawnAndShowsEnding",
+    "ResolvingFridgeDoesNotChangeClockRate",
+    "UnresolvedFridgeIsClearedAtDawn",
 )
 
 

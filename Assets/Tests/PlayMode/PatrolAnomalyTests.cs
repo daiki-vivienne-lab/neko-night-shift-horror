@@ -7,10 +7,10 @@ using UnityEngine.TestTools;
 public class PatrolAnomalyTests
 {
     [UnityTest]
-    public IEnumerator PatrolAnomaliesResolveInOrderAndStopAtDawn()
+    public IEnumerator PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled()
     {
 #if NEKO_TEST_VIDEO
-        yield return VideoCapture.Begin(nameof(PatrolAnomaliesResolveInOrderAndStopAtDawn));
+        yield return VideoCapture.Begin(nameof(PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
@@ -21,13 +21,11 @@ public class PatrolAnomalyTests
         {
             Assert.That(clock.IsAnomalyActive, Is.False);
             Assert.That(clock.TryResolveAnomaly(), Is.False);
-            string timeBeforeLap = clock.ClockText;
             for (int point = 1; point <= PatrolProgress.PointCount; point++)
             {
                 var marker = clock.transform.Find($"PatrolPoint{point}").gameObject;
                 Assert.That(marker.activeSelf, Is.True);
                 yield return PatrolClockTests.WalkToPoint(cat, marker, 0.1f);
-                Assert.That(clock.ClockText, Is.EqualTo(timeBeforeLap));
             }
 
             Assert.That(clock.IsAnomalyActive, Is.True);
@@ -51,27 +49,27 @@ public class PatrolAnomalyTests
             {
                 var safeArea = GameObject.Find("ParkingLotSafeArea");
                 Assert.That(safeArea, Is.Not.Null);
-                Assert.That(clock.ClockText, Is.EqualTo(timeBeforeLap));
 #if NEKO_TEST_VIDEO
                 yield return new WaitForSeconds(0.3f);
                 VideoCapture.MarkPreview();
 #endif
                 yield return FridgeSoundAnomalyTests.WalkTo(cat, safeArea.transform.position);
-                float deadline = Time.time + 5f;
-                while (!clock.IsDawn && Time.time < deadline)
-                    yield return null;
+                yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, phase);
             }
             Assert.That(clock.IsAnomalyResolved(phase), Is.True);
             Assert.That(clock.TryResolveAnomaly(), Is.False);
-            Assert.That(clock.ClockText, Is.EqualTo($"{(phase + 1) * 2:00}:00"));
 #if NEKO_TEST_VIDEO
             yield return new WaitForSeconds(0.35f);
 #endif
         }
 
-        Assert.That(clock.IsDawn, Is.True);
-        Assert.That(clock.ClockText, Is.EqualTo("06:00"));
-        yield return null;
+        Assert.That(clock.IsDawn, Is.False);
+        int minuteAfterFinalResolution = clock.MinuteOfShift;
+        var firstPoint = clock.transform.Find("PatrolPoint1");
+        ParkingLotLightAnomalyTests.MoveCat(cat, firstPoint.position);
+        yield return new WaitForSeconds(1f);
+        Assert.That(clock.MinuteOfShift, Is.GreaterThan(minuteAfterFinalResolution));
+        Assert.That(clock.IsDawn, Is.False);
         Assert.That(clock.IsAnomalyActive, Is.False);
         var finishedDoor = Object.FindFirstObjectByType<AutoDoorAnomaly>();
         Assert.That(finishedDoor.CanResolve(cat.transform.position), Is.False);

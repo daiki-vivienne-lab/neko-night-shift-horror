@@ -7,10 +7,10 @@ using UnityEngine.TestTools;
 public class PatrolClockTests
 {
     [UnityTest]
-    public IEnumerator PatrolHighlightsNextPointAndAdvancesClockAfterLap()
+    public IEnumerator PatrolHighlightsNextPointAndRestartsAfterResolution()
     {
 #if NEKO_TEST_VIDEO
-        yield return VideoCapture.Begin(nameof(PatrolHighlightsNextPointAndAdvancesClockAfterLap));
+        yield return VideoCapture.Begin(nameof(PatrolHighlightsNextPointAndRestartsAfterResolution));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
@@ -23,7 +23,6 @@ public class PatrolClockTests
             markers[i] = clock.transform.Find($"PatrolPoint{i + 1}").gameObject;
 
         AssertHighlights(markers, 0);
-        Assert.That(clock.ClockText, Is.EqualTo("00:00"));
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.5f);
         VideoCapture.MarkPreview();
@@ -34,7 +33,6 @@ public class PatrolClockTests
             yield return WalkToPoint(cat, markers[point], 0.04f);
             if (point < markers.Length - 1)
                 AssertHighlights(markers, point + 1);
-            Assert.That(clock.ClockText, Is.EqualTo("00:00"));
         }
         AssertHighlights(markers, -1);
         Assert.That(clock.IsAnomalyActive, Is.True);
@@ -44,7 +42,7 @@ public class PatrolClockTests
         yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
         yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds + 0.2f);
         AssertHighlights(markers, 0);
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
+        Assert.That(clock.IsAnomalyResolved(0), Is.True);
         Assert.That(clock.IsDawn, Is.False);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.5f);

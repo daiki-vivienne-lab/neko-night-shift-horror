@@ -48,7 +48,7 @@ public class OutdoorAmbienceTests
             yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
             if (phase == 0)
                 ParkingLotLightAnomalyTests.MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
-            yield return ParkingLotLightAnomalyTests.WaitForClock(clock, phase == 0 ? "02:00" : "04:00");
+            yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, phase);
         }
 
         var fridgeAudio = fridge.GetComponent<AudioSource>();
@@ -57,7 +57,7 @@ public class OutdoorAmbienceTests
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
         ParkingLotLightAnomalyTests.MoveCat(cat, outside);
         yield return new WaitForSeconds(0.2f);
-        Assert.That(clock.ClockText, Is.EqualTo("04:00"));
+        Assert.That(clock.IsAnomalyResolved(2), Is.False);
         Assert.That(ambience.volume, Is.EqualTo(outdoorLevel).Within(0.01f));
         Assert.That(ambience.mute, Is.True);
         Assert.That(fridgeAudio.clip, Is.SameAs(fridgeClip));
@@ -65,7 +65,7 @@ public class OutdoorAmbienceTests
 
         var safeArea = GameObject.Find("ParkingLotSafeArea");
         ParkingLotLightAnomalyTests.MoveCat(cat, safeArea.transform.position);
-        yield return ParkingLotLightAnomalyTests.WaitForClock(clock, "06:00");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 2);
         ParkingLotLightAnomalyTests.MoveCat(cat, outside);
         yield return new WaitForSeconds(0.2f);
         Assert.That(ambience.volume, Is.EqualTo(outdoorLevel).Within(0.01f));

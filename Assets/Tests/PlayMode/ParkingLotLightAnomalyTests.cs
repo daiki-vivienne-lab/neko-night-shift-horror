@@ -7,10 +7,10 @@ using UnityEngine.TestTools;
 public class ParkingLotLightAnomalyTests
 {
     [UnityTest]
-    public IEnumerator ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn()
+    public IEnumerator ParkingLightFlickersAndSafeDwellRestoresAmbience()
     {
 #if NEKO_TEST_VIDEO
-        yield return VideoCapture.Begin(nameof(ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn));
+        yield return VideoCapture.Begin(nameof(ParkingLightFlickersAndSafeDwellRestoresAmbience));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
@@ -32,7 +32,7 @@ public class ParkingLotLightAnomalyTests
             Assert.That(outside.mute, Is.False);
             if (phase == 0)
                 MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
-            yield return WaitForClock(clock, phase == 0 ? "02:00" : "04:00");
+            yield return WaitForResolution(clock, phase);
         }
 
         var fridgeClip = fridgeAudio.clip;
@@ -71,15 +71,13 @@ public class ParkingLotLightAnomalyTests
         MoveCat(cat, safeArea.transform.position);
         yield return new WaitForSeconds(1.65f);
         AssertPending(clock, outside);
-        yield return WaitForClock(clock, "06:00");
+        yield return WaitForResolution(clock, 2);
 
-        Assert.That(clock.IsDawn, Is.True);
         Assert.That(clock.IsAnomalyResolved(2), Is.True);
         Assert.That(bulb.enabled, Is.True);
         Assert.That(outside.mute, Is.False);
         Assert.That(safeArea.activeSelf, Is.False);
         yield return new WaitForSeconds(0.9f);
-        Assert.That(clock.ClockText, Is.EqualTo("06:00"));
         Assert.That(clock.IsAnomalyActive, Is.False);
         Assert.That(bulb.enabled, Is.True);
         Assert.That(outside.mute, Is.False);
@@ -88,7 +86,6 @@ public class ParkingLotLightAnomalyTests
 
     private static void AssertPending(PatrolClock clock, AudioSource outside)
     {
-        Assert.That(clock.ClockText, Is.EqualTo("04:00"));
         Assert.That(clock.IsAnomalyResolved(2), Is.False);
         Assert.That(outside.mute, Is.True);
     }
@@ -122,11 +119,11 @@ public class ParkingLotLightAnomalyTests
         Assert.That(light.enabled, Is.EqualTo(lit));
     }
 
-    internal static IEnumerator WaitForClock(PatrolClock clock, string text)
+    internal static IEnumerator WaitForResolution(PatrolClock clock, int phase)
     {
         float deadline = Time.time + 7f;
-        while (clock.ClockText != text && Time.time < deadline)
+        while (!clock.IsAnomalyResolved(phase) && Time.time < deadline)
             yield return null;
-        Assert.That(clock.ClockText, Is.EqualTo(text));
+        Assert.That(clock.IsAnomalyResolved(phase), Is.True, $"Anomaly {phase + 1} did not resolve.");
     }
 }
