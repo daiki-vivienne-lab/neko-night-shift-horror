@@ -367,6 +367,9 @@ Transform:
   m_LocalScale: {x: 2.8, y: 2.6, z: 0.12}
   m_Children:
   - {fileID: 87}
+  - {fileID: 9001}
+  - {fileID: 9011}
+  - {fileID: 9021}
   m_Father: {fileID: 0}
 --- !u!33 &82
 MeshFilter:
@@ -396,8 +399,8 @@ Transform:
   m_GameObject: {fileID: 86}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.49, y: 0, z: 0}
+  m_LocalScale: {x: 0.02, y: 0.98, z: 1.02}
   m_Children: []
   m_Father: {fileID: 81}
 --- !u!33 &88
@@ -1691,6 +1694,105 @@ Light:
   m_RenderMode: 1
   m_CullingMask: {serializedVersion: 2, m_Bits: 4294967039}
   m_RenderingLayerMask: 1
+--- !u!1 &9000
+GameObject:
+  m_Component:
+  - component: {fileID: 9001}
+  - component: {fileID: 9002}
+  - component: {fileID: 9003}
+  m_Layer: 0
+  m_Name: Automatic door right frame
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9001
+Transform:
+  m_GameObject: {fileID: 9000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.49, y: 0, z: 0}
+  m_LocalScale: {x: 0.02, y: 0.98, z: 1.02}
+  m_Children: []
+  m_Father: {fileID: 81}
+--- !u!33 &9002
+MeshFilter:
+  m_GameObject: {fileID: 9000}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9003
+MeshRenderer:
+  m_GameObject: {fileID: 9000}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 1
+  m_CastShadows: 1
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+
+--- !u!1 &9010
+GameObject:
+  m_Component:
+  - component: {fileID: 9011}
+  - component: {fileID: 9012}
+  - component: {fileID: 9013}
+  m_Layer: 0
+  m_Name: Automatic door top frame
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9011
+Transform:
+  m_GameObject: {fileID: 9010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.49, z: 0}
+  m_LocalScale: {x: 0.98, y: 0.02, z: 1.02}
+  m_Children: []
+  m_Father: {fileID: 81}
+--- !u!33 &9012
+MeshFilter:
+  m_GameObject: {fileID: 9010}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9013
+MeshRenderer:
+  m_GameObject: {fileID: 9010}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 1
+  m_CastShadows: 1
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+
+--- !u!1 &9020
+GameObject:
+  m_Component:
+  - component: {fileID: 9021}
+  - component: {fileID: 9022}
+  - component: {fileID: 9023}
+  m_Layer: 0
+  m_Name: Automatic door bottom frame
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9021
+Transform:
+  m_GameObject: {fileID: 9020}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.49, z: 0}
+  m_LocalScale: {x: 0.98, y: 0.02, z: 1.02}
+  m_Children: []
+  m_Father: {fileID: 81}
+--- !u!33 &9022
+MeshFilter:
+  m_GameObject: {fileID: 9020}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9023
+MeshRenderer:
+  m_GameObject: {fileID: 9020}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 1
+  m_CastShadows: 1
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
