@@ -354,7 +354,6 @@ GameObject:
   - component: {fileID: 83}
   - component: {fileID: 84}
   - component: {fileID: 85}
-  - component: {fileID: 86}
   m_Layer: 0
   m_Name: AutomaticDoor
   m_TagString: Untagged
