@@ -28,6 +28,7 @@ TESTS = (
     "IdleShiftReachesDawnAndShowsEnding",
     "ResolvingFridgeDoesNotChangeClockRate",
     "UnresolvedFridgeIsClearedAtDawn",
+    "EmployeeAtCheckoutShowsDamageAndDeath",
 )
 
 
