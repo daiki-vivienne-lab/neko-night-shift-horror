@@ -13,6 +13,7 @@ public sealed class CatController : MonoBehaviour
     private const float WalkSpeed = 2.5f;
     private const float MouseSensitivity = 2f;
     private const float BobHeight = 0.012f;
+    private const float PunchRange = 1.1f;
     private CharacterController body;
     private float pitch;
     private float verticalSpeed;
@@ -35,6 +36,7 @@ public sealed class CatController : MonoBehaviour
 
     private void Update()
     {
+        bool wasLocked = Cursor.lockState == CursorLockMode.Locked;
         if (Input.GetKeyDown(KeyCode.Escape))
             SetCursorLocked(false);
         else if (Input.GetMouseButtonDown(0))
@@ -45,6 +47,19 @@ public sealed class CatController : MonoBehaviour
             : Vector2.zero;
 
         Step(ReadMovement(Input.GetKey), look, Time.deltaTime);
+        if (wasLocked && Cursor.lockState == CursorLockMode.Locked && Input.GetButtonDown("Fire1"))
+            TryPunch();
+    }
+
+    internal bool TryPunch()
+    {
+        Physics.SyncTransforms();
+        if (!Physics.Raycast(view.position, view.forward, out RaycastHit hit,
+                PunchRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+            return false;
+
+        var monster = hit.collider.GetComponent<MonsterApproach>();
+        return monster != null && monster.TryRepel();
     }
 
     internal static Vector2 ReadMovement(Func<KeyCode, bool> pressed)

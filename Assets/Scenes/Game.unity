@@ -897,6 +897,7 @@ MonoBehaviour:
   - {fileID: 410}
   - {fileID: 420}
   - {fileID: 430}
+  employee: {fileID: 9102}
   shiftDurationSeconds: 180
   phaseAnomalies:
   - {fileID: 452}

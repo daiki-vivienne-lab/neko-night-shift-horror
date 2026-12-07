@@ -30,6 +30,8 @@ TESTS = (
     "UnresolvedFridgeIsClearedAtDawn",
     "EmployeeAtCheckoutShowsDamageAndDeath",
     "MonsterApproachesEmployeeAndSpawnsSoonerDuringNeglect",
+    "PunchRepelsAnAttackingMonsterAndStopsDamage",
+    "LethalAttackShowsGameOverInsteadOfDawn",
 )
 
 

@@ -3,6 +3,7 @@ using UnityEngine;
 public sealed class PatrolClock : MonoBehaviour
 {
     [SerializeField] private Transform cat;
+    [SerializeField] private StoreEmployee employee;
     [SerializeField] private GameObject[] markers;
     [SerializeField] private PatrolAnomaly[] phaseAnomalies;
     [SerializeField, Min(1f)] private float shiftDurationSeconds = 180f;
@@ -14,9 +15,11 @@ public sealed class PatrolClock : MonoBehaviour
     private double shiftStartedAt;
 
     public bool IsDawn => MinuteOfShift == ShiftTime.DawnMinute;
+    public bool IsGameOver { get; private set; }
+    internal bool IsShiftOver => IsDawn || IsGameOver;
     public bool IsAnomalyResolved(int phase) => progress.IsAnomalyResolved(phase);
 
-    internal bool IsAnomalyActive => !IsDawn && progress.IsAnomalyActive;
+    internal bool IsAnomalyActive => !IsShiftOver && progress.IsAnomalyActive;
     internal int MinuteOfShift { get; private set; }
     internal string ClockText => $"{MinuteOfShift / 60:00}:{MinuteOfShift % 60:00}";
 
@@ -42,15 +45,20 @@ public sealed class PatrolClock : MonoBehaviour
 
     private void Update()
     {
-        if (IsDawn)
+        if (IsShiftOver)
             return;
+
+        if (employee.IsDead)
+        {
+            IsGameOver = true;
+            FinishPatrol();
+            return;
+        }
 
         MinuteOfShift = ShiftTime.MinuteAt(Now - shiftStartedAt, Mathf.Max(1f, shiftDurationSeconds));
         if (IsDawn)
         {
-            if (progress.IsAnomalyActive)
-                phaseAnomalies[progress.Phase].End();
-            UpdateHighlights();
+            FinishPatrol();
             return;
         }
 
@@ -92,10 +100,17 @@ public sealed class PatrolClock : MonoBehaviour
         return true;
     }
 
+    private void FinishPatrol()
+    {
+        if (progress.IsAnomalyActive)
+            phaseAnomalies[progress.Phase].End();
+        UpdateHighlights();
+    }
+
     private void UpdateHighlights()
     {
         for (int i = 0; i < markers.Length; i++)
-            markers[i].SetActive(!IsDawn && i == progress.NextPoint);
+            markers[i].SetActive(!IsShiftOver && i == progress.NextPoint);
     }
 
     private void OnGUI()
