@@ -24,6 +24,7 @@ TESTS = (
     "ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
     "OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
     "DawnBrightensStoreAndEndingButtonReturnsToTitle",
+    "ShiftRunsFromTitleThroughAllAnomaliesToDawn",
 )
 
 

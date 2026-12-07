@@ -30,7 +30,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock",
                 "ParkingLotLightAnomalyTests.ParkingLightFlickersAndSafeDwellRestoresAmbienceAtDawn",
                 "OutdoorAmbienceTests.OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",
-                "DawnEndingTests.DawnBrightensStoreAndEndingButtonReturnsToTitle"
+                "DawnEndingTests.DawnBrightensStoreAndEndingButtonReturnsToTitle",
+                "ShiftSmokeTests.ShiftRunsFromTitleThroughAllAnomaliesToDawn"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));
