@@ -2059,6 +2059,38 @@ MeshRenderer:
   m_CastShadows: 1
   m_Materials:
   - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+--- !u!1 &9300
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9301}
+  - component: {fileID: 9302}
+  m_Layer: 0
+  m_Name: Monster Spawn
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9301
+Transform:
+  m_GameObject: {fileID: 9300}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.5, y: 0, z: -3.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!114 &9302
+MonoBehaviour:
+  m_GameObject: {fileID: 9300}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 23ccae90c7f8450fa75b4b1987ea9169, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  clock: {fileID: 402}
+  employee: {fileID: 9102}
+  monsterPrefab: {fileID: 102, guid: 0bfcf7cadbca4998a2d77a7796b06f64, type: 3}
+  normalIntervalSeconds: 30
+  neglectedIntervalSeconds: 12
+  neglectDelaySeconds: 8
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2104,3 +2136,4 @@ SceneRoots:
   - {fileID: 811}
   - {fileID: 611}
   - {fileID: 9101}
+  - {fileID: 9301}

@@ -29,6 +29,7 @@ TESTS = (
     "ResolvingFridgeDoesNotChangeClockRate",
     "UnresolvedFridgeIsClearedAtDawn",
     "EmployeeAtCheckoutShowsDamageAndDeath",
+    "MonsterApproachesEmployeeAndSpawnsSoonerDuringNeglect",
 )
 
 
