@@ -52,7 +52,6 @@ public class FridgeSoundAnomalyTests
         Assert.That(audio.clip, Is.SameAs(normal));
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
         Assert.That(clock.IsAnomalyActive, Is.False);
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
         Assert.That(clock.TryResolveAnomaly(), Is.False);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.5f);
@@ -87,6 +86,5 @@ public class FridgeSoundAnomalyTests
     {
         Assert.That(audio.clip, Is.SameAs(altered));
         Assert.That(clock.IsAnomalyResolved(0), Is.False);
-        Assert.That(clock.ClockText, Is.EqualTo("00:00"));
     }
 }

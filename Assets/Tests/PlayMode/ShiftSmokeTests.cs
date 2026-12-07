@@ -27,6 +27,7 @@ public class ShiftSmokeTests
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Game"));
 
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        clock.ShiftDurationSeconds = 45f;
         var cat = Object.FindFirstObjectByType<CatController>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>().GetComponent<AudioSource>();
@@ -41,25 +42,25 @@ public class ShiftSmokeTests
         Assert.That(ending.GetComponent<UIDocument>(), Is.Null);
         cat.enabled = false;
 
-        yield return WalkPatrol(clock, cat, "00:00");
+        yield return WalkPatrol(clock, cat);
         Assert.That(fridge.clip.name, Is.EqualTo("FridgeHumAltered"));
         yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
-        yield return ParkingLotLightAnomalyTests.WaitForClock(clock, "02:00");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         AssertResolved(clock, 0);
         Assert.That(fridge.clip, Is.SameAs(normalHum));
 
         // Go around the shelf ends before walking down the center aisle.
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 4.7f));
-        yield return WalkPatrol(clock, cat, "02:00");
+        yield return WalkPatrol(clock, cat);
         ParkingLotLightAnomalyTests.MoveCat(cat, new Vector3(0f, 0f, -3.2f));
         cat.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.OpenX);
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
+        Assert.That(clock.IsAnomalyResolved(1), Is.False);
         yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.ClosedX);
-        yield return ParkingLotLightAnomalyTests.WaitForClock(clock, "04:00");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 1);
         AssertResolved(clock, 1);
 
-        yield return WalkPatrol(clock, cat, "04:00");
+        yield return WalkPatrol(clock, cat);
         Assert.That(outdoors.mute, Is.True);
         var safeArea = GameObject.Find("ParkingLotSafeArea");
         Assert.That(safeArea, Is.Not.Null);
@@ -71,11 +72,11 @@ public class ShiftSmokeTests
         while (bulb.enabled && Time.time < deadline)
             yield return null;
         Assert.That(bulb.enabled, Is.False, "The streetlight should flicker before safe-area dwell.");
-        Assert.That(clock.ClockText, Is.EqualTo("04:00"));
 
         ParkingLotLightAnomalyTests.MoveCat(cat, safeArea.transform.position);
         cat.enabled = true;
-        yield return ParkingLotLightAnomalyTests.WaitForClock(clock, "06:00");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 2);
+        yield return AutonomousClockTests.WaitForDawn(clock);
 #if NEKO_TEST_VIDEO
         // Frame the storefront for the final shot after the cat has reached safety.
         var pose = Matrix4x4.TRS(new Vector3(0f, 1.55f, -2.2f),
@@ -105,16 +106,15 @@ public class ShiftSmokeTests
 #endif
     }
 
-    private static IEnumerator WalkPatrol(PatrolClock clock, CatController cat, string phase)
+    private static IEnumerator WalkPatrol(PatrolClock clock, CatController cat)
     {
         for (int point = 1; point <= PatrolProgress.PointCount; point++)
         {
             var marker = clock.transform.Find($"PatrolPoint{point}").gameObject;
-            Assert.That(marker.activeInHierarchy, Is.True, $"{phase}: {marker.name}");
+            Assert.That(marker.activeInHierarchy, Is.True, marker.name);
             yield return PatrolClockTests.WalkToPoint(cat, marker, 0.08f);
-            Assert.That(clock.ClockText, Is.EqualTo(phase));
         }
-        Assert.That(clock.IsAnomalyActive, Is.True, $"{phase}: patrol did not trigger its anomaly.");
+        Assert.That(clock.IsAnomalyActive, Is.True, "Patrol did not trigger its anomaly.");
     }
 
     private static void AssertResolved(PatrolClock clock, int phase)

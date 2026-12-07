@@ -5,19 +5,34 @@ public sealed class PatrolClock : MonoBehaviour
     [SerializeField] private Transform cat;
     [SerializeField] private GameObject[] markers;
     [SerializeField] private PatrolAnomaly[] phaseAnomalies;
+    [SerializeField, Min(1f)] private float shiftDurationSeconds = 180f;
 
     private const float ReachRadius = 0.5f;
     private readonly PatrolProgress progress = new PatrolProgress();
     private GUIStyle clockStyle;
+    private bool useCaptureTime;
+    private double shiftStartedAt;
 
-    public bool IsDawn => progress.IsComplete;
+    public bool IsDawn => MinuteOfShift == ShiftTime.DawnMinute;
     public bool IsAnomalyResolved(int phase) => progress.IsAnomalyResolved(phase);
 
-    internal bool IsAnomalyActive => progress.IsAnomalyActive;
-    internal string ClockText => $"{progress.Phase * 2:00}:00";
+    internal bool IsAnomalyActive => !IsDawn && progress.IsAnomalyActive;
+    internal int MinuteOfShift { get; private set; }
+    internal string ClockText => $"{MinuteOfShift / 60:00}:{MinuteOfShift % 60:00}";
+
+    internal float ShiftDurationSeconds
+    {
+        get => shiftDurationSeconds;
+        set => shiftDurationSeconds = Mathf.Max(1f, value);
+    }
+
+    private double Now => useCaptureTime ? Time.timeAsDouble : Time.unscaledTimeAsDouble;
 
     private void Awake()
     {
+        // Fixed-framerate recording advances Unity's playback clock, not wall time.
+        useCaptureTime = Time.captureFramerate > 0;
+        shiftStartedAt = Now;
         var color = new MaterialPropertyBlock();
         color.SetColor("_Color", new Color(1f, 0.82f, 0.12f));
         foreach (GameObject marker in markers)
@@ -29,6 +44,15 @@ public sealed class PatrolClock : MonoBehaviour
     {
         if (IsDawn)
             return;
+
+        MinuteOfShift = ShiftTime.MinuteAt(Now - shiftStartedAt, Mathf.Max(1f, shiftDurationSeconds));
+        if (IsDawn)
+        {
+            if (progress.IsAnomalyActive)
+                phaseAnomalies[progress.Phase].End();
+            UpdateHighlights();
+            return;
+        }
 
         if (IsAnomalyActive)
         {
@@ -67,7 +91,7 @@ public sealed class PatrolClock : MonoBehaviour
     private void UpdateHighlights()
     {
         for (int i = 0; i < markers.Length; i++)
-            markers[i].SetActive(i == progress.NextPoint);
+            markers[i].SetActive(!IsDawn && i == progress.NextPoint);
     }
 
     private void OnGUI()

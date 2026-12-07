@@ -15,6 +15,7 @@ public class DawnEndingTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        clock.ShiftDurationSeconds = 17f;
         var cat = Object.FindFirstObjectByType<CatController>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
         var storeLight = FindLight("Directional Light");
@@ -31,7 +32,7 @@ public class DawnEndingTests
             yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
             if (phase == 0)
                 ParkingLotLightAnomalyTests.MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
-            yield return ParkingLotLightAnomalyTests.WaitForClock(clock, phase == 0 ? "02:00" : "04:00");
+            yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, phase);
         }
 
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
@@ -53,7 +54,8 @@ public class DawnEndingTests
 #endif
         var safeArea = GameObject.Find("ParkingLotSafeArea");
         ParkingLotLightAnomalyTests.MoveCat(cat, safeArea.transform.position);
-        yield return ParkingLotLightAnomalyTests.WaitForClock(clock, "06:00");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 2);
+        yield return AutonomousClockTests.WaitForDawn(clock);
 #if NEKO_TEST_VIDEO
         // The existing three-second dwell contributes to the night hold.
         Assert.That(Time.time - nightShotStart, Is.GreaterThanOrEqualTo(3f));
@@ -116,7 +118,7 @@ public class DawnEndingTests
         title.StartGame();
         yield return null;
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Game"));
-        Assert.That(Object.FindFirstObjectByType<PatrolClock>().ClockText, Is.EqualTo("00:00"));
+        Assert.That(Object.FindFirstObjectByType<PatrolClock>().MinuteOfShift, Is.LessThan(60));
         Assert.That(Object.FindFirstObjectByType<DawnEnding>().GetComponent<UIDocument>(), Is.Null);
         Assert.That(FindLight("Directional Light").intensity, Is.EqualTo(nightIntensity));
         Assert.That(FindLight("Left window dawn spotlight").enabled, Is.False);

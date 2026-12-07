@@ -10,10 +10,10 @@ public class AutoDoorAnomalyTests
     internal const float OpenX = 2.9f;
 
     [UnityTest]
-    public IEnumerator DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock()
+    public IEnumerator DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly()
     {
 #if NEKO_TEST_VIDEO
-        yield return VideoCapture.Begin(nameof(DoorOpensAndClosesBeforeContinuousAbsenceAdvancesClock));
+        yield return VideoCapture.Begin(nameof(DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
@@ -37,7 +37,7 @@ public class AutoDoorAnomalyTests
         Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX));
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
-        yield return WaitForClock(clock, "02:00");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
         yield return ReachPatrolPoints(clock, cat);
         Assert.That(clock.IsAnomalyActive, Is.True);
@@ -46,34 +46,32 @@ public class AutoDoorAnomalyTests
         MoveCat(cat, near);
         yield return new WaitForSeconds(0.95f);
         Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX).Within(0.01f));
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
+        Assert.That(clock.IsAnomalyResolved(1), Is.False);
 
         yield return WalkFacingDoor(cat, far);
         yield return WaitForDoor(door, OpenX);
 #if NEKO_TEST_VIDEO
         VideoCapture.MarkPreview();
 #endif
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
+        Assert.That(clock.IsAnomalyResolved(1), Is.False);
         yield return WalkFacingDoor(cat, near);
         yield return WaitForDoor(door, ClosedX);
         Assert.That(clock.IsAnomalyResolved(1), Is.False);
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"));
 
         yield return WalkFacingDoor(cat, far);
         yield return new WaitForSeconds(3.05f);
-        Assert.That(clock.ClockText, Is.EqualTo("02:00"), "Returning to the door must reset the absence timer.");
-        yield return WaitForClock(clock, "04:00");
+        Assert.That(clock.IsAnomalyResolved(1), Is.False, "Returning to the door must reset the absence timer.");
+        yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 1);
         Assert.That(clock.IsAnomalyResolved(1), Is.True);
         Assert.That(clock.IsAnomalyActive, Is.False);
         yield return null;
-        Assert.That(clock.ClockText, Is.EqualTo("04:00"));
         Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX).Within(0.01f));
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.5f);
 #endif
         yield return WalkFacingDoor(cat, near);
         yield return WaitForDoor(door, OpenX);
-        Assert.That(clock.ClockText, Is.EqualTo("04:00"));
+        Assert.That(clock.IsAnomalyActive, Is.False);
         cat.enabled = true;
     }
 
@@ -119,13 +117,5 @@ public class AutoDoorAnomalyTests
         while (Mathf.Abs(door.transform.localPosition.x - x) > 0.01f && Time.time < deadline)
             yield return null;
         Assert.That(door.transform.localPosition.x, Is.EqualTo(x).Within(0.01f));
-    }
-
-    private static IEnumerator WaitForClock(PatrolClock clock, string time)
-    {
-        float deadline = Time.time + 6f;
-        while (clock.ClockText != time && Time.time < deadline)
-            yield return null;
-        Assert.That(clock.ClockText, Is.EqualTo(time));
     }
 }

@@ -118,7 +118,7 @@ jobs:
           NEKO_VIDEO_FRAMES: ${{ runner.temp }}/neko-video-frames
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          timeout 6m xvfb-run -a -s '-screen 0 1280x720x24' ./video-player/Tests.x86_64 \
+          timeout 8m xvfb-run -a -s '-screen 0 1280x720x24' ./video-player/Tests.x86_64 \
             -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 1 -logFile -
 
       - name: Encode and check complete frame sequences
