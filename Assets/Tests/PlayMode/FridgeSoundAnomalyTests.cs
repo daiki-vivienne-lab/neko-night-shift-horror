@@ -50,11 +50,27 @@ public class FridgeSoundAnomalyTests
         Assert.That(altered.name, Is.EqualTo("FridgeHumAltered"));
         Assert.That(altered, Is.Not.SameAs(normal));
         Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
+        var lastPoint = clock.transform.Find($"PatrolPoint{PatrolProgress.PointCount}");
+        Assert.That(Vector3.Distance(lastPoint.position, cue.transform.position), Is.GreaterThan(7f));
+        var listener = Object.FindFirstObjectByType<AudioListener>().transform;
+        Vector3 towardCase = cue.transform.position - listener.position;
+        Assert.That(Vector3.Distance(cat.transform.position, fridge.transform.position),
+            Is.GreaterThan(FridgeRepairState.RepairRadius));
+        Assert.That(towardCase.magnitude, Is.GreaterThan(audio.maxDistance));
+        Assert.That(towardCase.magnitude, Is.LessThan(cue.maxDistance));
+        Assert.That(cue.rolloffMode, Is.EqualTo(AudioRolloffMode.Linear));
+        Assert.That(audio.rolloffMode, Is.EqualTo(AudioRolloffMode.Linear));
+        Assert.That(Vector3.Dot(listener.right, towardCase.normalized), Is.LessThan(-0.5f),
+            "The source should lie to the left when arriving from the second patrol point.");
         Assert.That(fridge.HintVisible, Is.False);
         Assert.That(cat.HandleRepairInput(true), Is.False, "Right click cannot repair at a distance.");
         Assert.That(feedback.SwingVisible, Is.False);
 
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.65f); // Hold the distant viewpoint at the onset.
+#endif
         yield return WalkToFridge(cat);
+        Assert.That(Vector3.Distance(listener.position, audio.transform.position), Is.LessThan(audio.maxDistance));
         Assert.That(fridge.HintVisible, Is.True);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.7f);
