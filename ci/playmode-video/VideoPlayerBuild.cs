@@ -38,7 +38,9 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "StoreEmployeeTests.EmployeeAtCheckoutShowsDamageAndDeath",
                 "MonsterApproachTests.MonsterApproachesEmployeeAndSpawnsSoonerDuringNeglect",
                 "MonsterAttackTests.PunchRepelsAnAttackingMonsterAndStopsDamage",
-                "MonsterAttackTests.LethalAttackShowsGameOverInsteadOfDawn"
+                "MonsterAttackTests.LethalAttackShowsGameOverInsteadOfDawn",
+                "ExpandedShiftSmokeTests.ExpandedShiftSurvivesAttackAndReachesDawn",
+                "ExpandedShiftSmokeTests.ExpandedShiftUnopposedAttackEndsInGameOver"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));

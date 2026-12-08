@@ -32,6 +32,8 @@ TESTS = (
     "MonsterApproachesEmployeeAndSpawnsSoonerDuringNeglect",
     "PunchRepelsAnAttackingMonsterAndStopsDamage",
     "LethalAttackShowsGameOverInsteadOfDawn",
+    "ExpandedShiftSurvivesAttackAndReachesDawn",
+    "ExpandedShiftUnopposedAttackEndsInGameOver",
 )
 
 
