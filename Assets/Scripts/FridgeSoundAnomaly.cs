@@ -77,28 +77,47 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
     private static AudioClip MakeStartCue()
     {
         const int rate = 24000;
-        const float duration = 0.32f;
+        const float duration = 0.36f;
         var samples = new float[Mathf.RoundToInt(rate * duration)];
         var random = new System.Random(1801);
-        float smoothNoise = 0f;
+        float lowNoise = 0f;
         for (int i = 0; i < samples.Length; i++)
         {
             float t = (float)i / rate;
             float noise = (float)(2d * random.NextDouble() - 1d);
-            smoothNoise += 0.22f * (noise - smoothNoise);
-            float edge = Mathf.Clamp01(t / 0.002f) * Mathf.Clamp01((duration - t) / 0.03f);
-            // Cabinet knock, a short metallic ring, and the rattle of a loose panel.
-            float knock = 0.42f * Mathf.Sin(2f * Mathf.PI * 137f * t) * Mathf.Exp(-t / 0.045f);
-            float ring = (0.23f * Mathf.Sin(2f * Mathf.PI * 509f * t)
-                + 0.13f * Mathf.Sin(2f * Mathf.PI * 893f * t)) * Mathf.Exp(-t / 0.069f);
-            float rattle = 0.20f * smoothNoise * Mathf.Exp(-t / 0.040f);
-            samples[i] = edge * (knock + ring + rattle);
+            lowNoise += 0.18f * (noise - lowNoise);
+
+            // The loose metal catches first, then the weight of the panel lands.
+            float landing = t - 0.047f;
+            float metalCatch = 0.18f * Resonance(t, 317f, 0.024f)
+                + 0.12f * Resonance(t, 733f, 0.018f)
+                + 0.10f * Resonance(t, 1217f, 0.022f)
+                + 0.06f * Resonance(t, 2311f, 0.017f);
+            float body = 0.31f * Resonance(landing, 83f, 0.057f)
+                + 0.20f * Resonance(landing, 151f, 0.048f)
+                + 0.11f * Resonance(landing, 267f, 0.052f);
+            float panel = 0.17f * Resonance(landing, 619f, 0.048f)
+                + 0.13f * Resonance(landing, 1039f, 0.041f)
+                + 0.08f * Resonance(landing, 1747f, 0.028f);
+            float rattle = (noise - lowNoise) * (0.17f * ImpactEnvelope(t, 0.007f)
+                + 0.19f * ImpactEnvelope(landing, 0.010f)
+                + 0.14f * ImpactEnvelope(t - 0.081f, 0.006f)
+                + 0.10f * ImpactEnvelope(t - 0.109f, 0.005f)
+                + 0.06f * ImpactEnvelope(t - 0.142f, 0.004f));
+            float tail = Mathf.Clamp01((duration - t) / 0.025f);
+            samples[i] = tail * (metalCatch + body + panel + rattle);
         }
 
         var clip = AudioClip.Create("Fridge anomaly start knock", samples.Length, 1, rate, false);
         clip.SetData(samples, 0);
         return clip;
     }
+
+    private static float Resonance(float time, float frequency, float decay) =>
+        Mathf.Sin(2f * Mathf.PI * frequency * time) * ImpactEnvelope(time, decay);
+
+    private static float ImpactEnvelope(float time, float decay) =>
+        time <= 0f ? 0f : Mathf.Clamp01(time / 0.0015f) * Mathf.Exp(-time / decay);
 
     private void OnDestroy()
     {
