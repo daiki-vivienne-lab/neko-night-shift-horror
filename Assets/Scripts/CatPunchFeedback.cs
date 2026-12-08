@@ -12,6 +12,7 @@ public sealed class CatPunchFeedback : MonoBehaviour
     private static readonly Color32 Amber = new Color32(255, 218, 104, 255);
 
     private Texture2D paw;
+    private Texture2D repairPaw;
     private Texture2D hitMark;
     private AudioSource hitSource;
     private AudioClip hitSound;
@@ -21,6 +22,7 @@ public sealed class CatPunchFeedback : MonoBehaviour
     private float Elapsed => Time.time - punchTime;
     internal bool SwingVisible => Elapsed < SwingSeconds;
     internal bool HitVisible => didHit && Elapsed < HitSeconds;
+    internal bool UsesLeftPaw { get; private set; }
     internal int HitSoundPlayCount { get; private set; }
 
     internal Rect PawBounds
@@ -33,7 +35,8 @@ public sealed class CatPunchFeedback : MonoBehaviour
                 : Mathf.SmoothStep(1f, 0f, (progress - 0.32f) / 0.68f);
             float height = Screen.height * 0.39f;
             float width = height * 0.75f;
-            float x = Screen.width * Mathf.Lerp(0.76f, 0.56f, stroke);
+            float horizontal = Mathf.Lerp(0.76f, 0.56f, stroke);
+            float x = Screen.width * (UsesLeftPaw ? 1f - horizontal : horizontal);
             float y = Screen.height * Mathf.Lerp(0.84f, 0.57f, stroke);
             return new Rect(x - width * 0.5f, y, width, height);
         }
@@ -47,9 +50,17 @@ public sealed class CatPunchFeedback : MonoBehaviour
     internal void Play(bool hit)
     {
         punchTime = Time.time;
+        UsesLeftPaw = false;
         didHit = hit;
         if (hit)
             PlayHitSound();
+    }
+
+    internal void PlayRepair()
+    {
+        punchTime = Time.time;
+        UsesLeftPaw = true;
+        didHit = false;
     }
 
     private void PlayHitSound()
@@ -107,9 +118,20 @@ public sealed class CatPunchFeedback : MonoBehaviour
 
         if (SwingVisible)
         {
-            if (paw == null)
-                paw = MakePaw();
-            GUI.DrawTexture(PawBounds, paw, ScaleMode.StretchToFill, true);
+            Texture2D swing;
+            if (UsesLeftPaw)
+            {
+                if (repairPaw == null)
+                    repairPaw = MakePaw(true);
+                swing = repairPaw;
+            }
+            else
+            {
+                if (paw == null)
+                    paw = MakePaw(false);
+                swing = paw;
+            }
+            GUI.DrawTexture(PawBounds, swing, ScaleMode.StretchToFill, true);
         }
 
         if (HitVisible)
@@ -122,7 +144,7 @@ public sealed class CatPunchFeedback : MonoBehaviour
         }
     }
 
-    private static Texture2D MakePaw()
+    private static Texture2D MakePaw(bool mirrored)
     {
         const int width = 36;
         const int height = 48;
@@ -139,7 +161,8 @@ public sealed class CatPunchFeedback : MonoBehaviour
 
                 bool inner = x >= 10 && x <= 26 && y <= 30 || Inside(x, y, 18, 25, 14, 13)
                     || InToes(x, y, 1.4f);
-                pixels[y * width + x] = !inner ? Outline : (x >= 23 || y < 10 ? DarkFur : Fur);
+                int column = mirrored ? width - 1 - x : x;
+                pixels[y * width + column] = !inner ? Outline : (x >= 23 || y < 10 ? DarkFur : Fur);
             }
         }
 
@@ -193,6 +216,7 @@ public sealed class CatPunchFeedback : MonoBehaviour
     private void OnDestroy()
     {
         Destroy(paw);
+        Destroy(repairPaw);
         Destroy(hitMark);
         Destroy(hitSound);
     }

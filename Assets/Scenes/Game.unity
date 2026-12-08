@@ -81,6 +81,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   view: {fileID: 2}
+  clock: {fileID: 402}
 --- !u!1 &10
 GameObject:
   serializedVersion: 6

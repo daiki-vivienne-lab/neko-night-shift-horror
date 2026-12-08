@@ -19,7 +19,7 @@ TESTS = (
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndRestartsAfterResolution",
     "PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled",
-    "FridgeHumReturnsOnlyAfterContinuousDwell",
+    "FridgeCueAndFirstHintLeadToLeftPawRepair",
     "DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly",
     "ParkingLightFlickersAndSafeDwellRestoresAmbience",
     "OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",

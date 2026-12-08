@@ -31,7 +31,10 @@ public class ParkingLotLightAnomalyTests
             Assert.That(bulb.enabled, Is.True);
             Assert.That(outside.mute, Is.False);
             if (phase == 0)
+            {
                 MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
+                Assert.That(cat.HandleRepairInput(true), Is.True);
+            }
             yield return WaitForResolution(clock, phase);
         }
 

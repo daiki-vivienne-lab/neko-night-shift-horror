@@ -68,6 +68,7 @@ public class AutonomousClockTests
         yield return new WaitForSeconds(1f);
         Assert.That(clock.IsAnomalyResolved(0), Is.False);
         AssertClockRate(clock, startingMinute, startedAt);
+        Assert.That(cat.HandleRepairInput(true), Is.True);
         yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumNormal"));
         AssertClockRate(clock, startingMinute, startedAt);

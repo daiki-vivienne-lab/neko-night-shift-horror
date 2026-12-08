@@ -9,21 +9,36 @@ public class FridgeSoundAnomalyTests
     private static readonly Vector3 FridgeApproach = new Vector3(-5f, 0f, 4.7f);
 
     [UnityTest]
-    public IEnumerator FridgeHumReturnsOnlyAfterContinuousDwell()
+    public IEnumerator FridgeCueAndFirstHintLeadToLeftPawRepair()
     {
 #if NEKO_TEST_VIDEO
-        yield return VideoCapture.Begin(nameof(FridgeHumReturnsOnlyAfterContinuousDwell));
+        yield return VideoCapture.Begin(nameof(FridgeCueAndFirstHintLeadToLeftPawRepair));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
         var cat = Object.FindFirstObjectByType<CatController>();
-        cat.enabled = false;
+        var feedback = cat.GetComponent<CatPunchFeedback>();
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         var audio = fridge.GetComponent<AudioSource>();
+        var cue = fridge.transform.Find("Fridge start cue").GetComponent<AudioSource>();
         var normal = audio.clip;
         Assert.That(normal.name, Is.EqualTo("FridgeHumNormal"));
         Assert.That(audio.loop, Is.True);
         Assert.That(audio.spatialBlend, Is.EqualTo(1f));
+        Assert.That(cue.transform.position, Is.EqualTo(fridge.transform.position));
+        Assert.That(cue.spatialBlend, Is.EqualTo(1f));
+        Assert.That(cue.playOnAwake || cue.loop, Is.False);
+        Assert.That(cue.maxDistance, Is.GreaterThan(audio.maxDistance));
+        Assert.That(fridge.StartCuePlayCount, Is.Zero);
+        cat.enabled = false;
+
+        Vector3 spawn = cat.transform.position;
+        ParkingLotLightAnomalyTests.MoveCat(cat, FridgeApproach);
+        yield return null;
+        Assert.That(cat.HandleRepairInput(true), Is.False, "A normal fridge is not a repair target.");
+        Assert.That(fridge.HintVisible, Is.False);
+        Assert.That(fridge.StartCuePlayCount, Is.Zero);
+        ParkingLotLightAnomalyTests.MoveCat(cat, spawn);
 
         for (int point = 1; point <= PatrolProgress.PointCount; point++)
         {
@@ -34,28 +49,63 @@ public class FridgeSoundAnomalyTests
         var altered = audio.clip;
         Assert.That(altered.name, Is.EqualTo("FridgeHumAltered"));
         Assert.That(altered, Is.Not.SameAs(normal));
-        Assert.That(clock.TryResolveAnomaly(), Is.False);
+        Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
+        Assert.That(fridge.HintVisible, Is.False);
+        Assert.That(cat.HandleRepairInput(true), Is.False, "Right click cannot repair at a distance.");
+        Assert.That(feedback.SwingVisible, Is.False);
 
         yield return WalkToFridge(cat);
-        yield return new WaitForSeconds(1.65f);
-        AssertPending(clock, audio, altered);
+        Assert.That(fridge.HintVisible, Is.True);
 #if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.7f);
         VideoCapture.MarkPreview();
 #endif
         yield return WalkTo(cat, new Vector3(-2.8f, 0f, 4.7f));
-        AssertPending(clock, audio, altered);
-
+        Assert.That(fridge.HintVisible, Is.False);
         yield return WalkToFridge(cat);
-        yield return new WaitForSeconds(1.65f);
-        AssertPending(clock, audio, altered);
-        yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds);
+        Assert.That(fridge.HintVisible, Is.False, "The hint only appears on the first approach.");
+        yield return new WaitForSeconds(3.25f);
+        Assert.That(audio.clip, Is.SameAs(altered));
+        Assert.That(clock.IsAnomalyResolved(0), Is.False);
+        Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
+
+        Assert.That(clock.TryResolveAnomaly(), Is.False, "The generic interaction is not a repair.");
+        Assert.That(cat.HandleRepairInput(false), Is.False);
+        Assert.That(cat.HandlePunchInput(true), Is.False);
+        Assert.That(feedback.SwingVisible, Is.True);
+        Assert.That(feedback.UsesLeftPaw, Is.False);
+        Assert.That(feedback.PawBounds.center.x, Is.GreaterThan(Screen.width * 0.5f));
+        Assert.That(clock.IsAnomalyResolved(0), Is.False);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.65f);
+#endif
+
+        Assert.That(cat.HandleRepairInput(true), Is.True);
+        Assert.That(feedback.SwingVisible, Is.True);
+        Assert.That(feedback.UsesLeftPaw, Is.True);
+        Assert.That(feedback.PawBounds.center.x, Is.LessThan(Screen.width * 0.5f));
+        Assert.That(feedback.HitVisible, Is.False);
+        Assert.That(feedback.HitSoundPlayCount, Is.Zero);
         Assert.That(audio.clip, Is.SameAs(normal));
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
-        Assert.That(clock.IsAnomalyActive, Is.False);
-        Assert.That(clock.TryResolveAnomaly(), Is.False);
+        Assert.That(fridge.HintVisible, Is.False);
+        Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
+        Assert.That(cat.HandleRepairInput(true), Is.False, "The repaired case is no longer a target.");
+        float leftStart = feedback.PawBounds.center.x;
+        yield return new WaitForSeconds(0.14f);
+        Assert.That(feedback.UsesLeftPaw, Is.True);
+        Assert.That(feedback.SwingVisible, Is.True);
+        Assert.That(feedback.PawBounds.center.x, Is.GreaterThan(leftStart));
 #if NEKO_TEST_VIDEO
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(0.65f);
 #endif
+
+        yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        ParkingLotLightAnomalyTests.MoveCat(cat, FridgeApproach);
+        Assert.That(clock.IsAnomalyActive, Is.True);
+        Assert.That(cat.HandleRepairInput(true), Is.False, "Right click cannot resolve the door anomaly.");
+        Assert.That(clock.IsAnomalyResolved(1), Is.False);
+        Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
         cat.enabled = true;
     }
 
@@ -80,11 +130,5 @@ public class FridgeSoundAnomalyTests
             yield return null;
         }
         Assert.Fail($"Cat could not reach {target}.");
-    }
-
-    private static void AssertPending(PatrolClock clock, AudioSource audio, AudioClip altered)
-    {
-        Assert.That(audio.clip, Is.SameAs(altered));
-        Assert.That(clock.IsAnomalyResolved(0), Is.False);
     }
 }

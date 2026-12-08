@@ -33,7 +33,7 @@ public class PatrolAnomalyTests
             if (phase == 0)
             {
                 yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
-                yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds + 0.2f);
+                Assert.That(cat.HandleRepairInput(true), Is.True);
                 yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 4.2f));
             }
             else if (phase == 1)
