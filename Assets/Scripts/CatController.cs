@@ -15,6 +15,7 @@ public sealed class CatController : MonoBehaviour
     private const float BobHeight = 0.012f;
     private const float PunchRange = 1.1f;
     private CharacterController body;
+    private CatPunchFeedback punchFeedback;
     private float pitch;
     private float verticalSpeed;
     private float stepPhase;
@@ -22,6 +23,7 @@ public sealed class CatController : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<CharacterController>();
+        punchFeedback = gameObject.AddComponent<CatPunchFeedback>();
     }
 
     private void Start()
@@ -32,6 +34,7 @@ public sealed class CatController : MonoBehaviour
     private void OnDisable()
     {
         SetCursorLocked(false);
+        punchFeedback?.Clear();
     }
 
     private void Update()
@@ -47,11 +50,21 @@ public sealed class CatController : MonoBehaviour
             : Vector2.zero;
 
         Step(ReadMovement(Input.GetKey), look, Time.deltaTime);
-        if (wasLocked && Cursor.lockState == CursorLockMode.Locked && Input.GetButtonDown("Fire1"))
-            TryPunch();
+        if (wasLocked && Cursor.lockState == CursorLockMode.Locked)
+            HandlePunchInput(Input.GetButtonDown("Fire1"));
     }
 
-    internal bool TryPunch()
+    internal bool HandlePunchInput(bool pressed)
+    {
+        if (!pressed)
+            return false;
+
+        bool hit = TryRepelMonster();
+        punchFeedback.Play(hit);
+        return hit;
+    }
+
+    private bool TryRepelMonster()
     {
         Physics.SyncTransforms();
         if (!Physics.Raycast(view.position, view.forward, out RaycastHit hit,

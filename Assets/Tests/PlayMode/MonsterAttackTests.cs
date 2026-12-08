@@ -17,9 +17,12 @@ public class MonsterAttackTests
         var employee = Object.FindFirstObjectByType<StoreEmployee>();
         var spawner = Object.FindFirstObjectByType<MonsterSpawner>();
         var cat = Object.FindFirstObjectByType<CatController>();
+        var feedback = cat.GetComponent<CatPunchFeedback>();
         spawner.SetTiming(0.8f, 0.4f, 0.4f);
 #if NEKO_TEST_VIDEO
-        FrameCheckout();
+        // Keep the real cat camera throughout the clip, looking down the approach route.
+        ParkingLotLightAnomalyTests.MoveCat(cat, new Vector3(4.3f, 0f, -3.6f));
+        cat.transform.rotation = Quaternion.LookRotation(Vector3.left);
 #endif
         yield return WaitForSpawn(spawner);
         var monster = spawner.GetComponentInChildren<MonsterApproach>();
@@ -27,33 +30,79 @@ public class MonsterAttackTests
         Assert.That(monster.Target, Is.SameAs(employee));
         Assert.That(monster.HasReachedEmployee, Is.False);
         Assert.That(employee.CurrentHp, Is.EqualTo(employee.MaxHp));
+        Assert.That(cat.HandlePunchInput(false), Is.False);
+        Assert.That(feedback.SwingVisible, Is.False);
 
         float deadline = Time.time + 7f;
         while (employee.CurrentHp == employee.MaxHp && Time.time < deadline)
             yield return null;
         Assert.That(monster.HasReachedEmployee, Is.True);
         Assert.That(monster.IsAttacking, Is.True);
-        int hpAfterAttack = employee.CurrentHp;
-        Assert.That(hpAfterAttack, Is.EqualTo(employee.MaxHp - 5));
-#if NEKO_TEST_VIDEO
-        VideoCapture.MarkPreview();
-#endif
+        Assert.That(employee.CurrentHp, Is.EqualTo(employee.MaxHp - 5));
 
         Vector3 center = monster.transform.position;
         ParkingLotLightAnomalyTests.MoveCat(cat, center - Vector3.right * 1.6f);
         cat.transform.rotation = Quaternion.LookRotation(Vector3.right);
-        Assert.That(cat.TryPunch(), Is.False, "Punch should miss outside its reach.");
+        Assert.That(cat.HandlePunchInput(true), Is.False, "Punch should miss outside its reach.");
+        yield return ObserveSwing(feedback, false);
+        yield return new WaitForSeconds(0.52f);
+        Assert.That(feedback.SwingVisible, Is.False);
+        Assert.That(monster.IsAttacking, Is.True);
+
         ParkingLotLightAnomalyTests.MoveCat(cat, center - Vector3.right * 0.7f);
         cat.transform.rotation = Quaternion.LookRotation(Vector3.left);
-        Assert.That(cat.TryPunch(), Is.False, "Punch should miss when facing away.");
+        Assert.That(cat.HandlePunchInput(true), Is.False, "Punch should miss when facing away.");
+        yield return ObserveSwing(feedback, false);
+        yield return new WaitForSeconds(0.52f);
+
         cat.transform.rotation = Quaternion.LookRotation(Vector3.right);
-        // Use the same aim, raycast, and hit handling as Fire1, without injecting hardware input.
-        Assert.That(cat.TryPunch(), Is.True);
+        int hpBeforeHit = employee.CurrentHp;
+        // Feed the action consumed by Fire1. The aim, raycast and feedback are the production path.
+        Assert.That(cat.HandlePunchInput(true), Is.True);
         Assert.That(monster.IsAttacking, Is.False);
+        yield return ObserveSwing(feedback, true);
+#if NEKO_TEST_VIDEO
+        VideoCapture.MarkPreview();
+#endif
         yield return new WaitForSeconds(1.5f);
+        Assert.That(feedback.SwingVisible, Is.False);
+        Assert.That(feedback.HitVisible, Is.False);
         Assert.That(spawner.GetComponentsInChildren<MonsterApproach>(), Is.Empty);
-        Assert.That(employee.CurrentHp, Is.EqualTo(hpAfterAttack));
+        Assert.That(employee.CurrentHp, Is.EqualTo(hpBeforeHit));
     }
+
+    private static IEnumerator ObserveSwing(CatPunchFeedback feedback, bool hit)
+    {
+        Assert.That(feedback.SwingVisible, Is.True);
+        Assert.That(feedback.HitVisible, Is.EqualTo(hit));
+        Rect start = feedback.PawBounds;
+        yield return new WaitForSeconds(0.14f);
+        Assert.That(feedback.SwingVisible, Is.True);
+        Assert.That(feedback.HitVisible, Is.EqualTo(hit));
+        Rect swing = feedback.PawBounds;
+        Assert.That(swing.center.x, Is.LessThan(start.center.x));
+        Assert.That(swing.center.y, Is.LessThan(Screen.height));
+#if NEKO_TEST_VIDEO
+        yield return new WaitForEndOfFrame();
+        Color32 paw = ReadScreenPixel(swing.center);
+        Assert.That(paw.r - paw.b, Is.GreaterThan(25), "Rendered frame should contain the warm paw.");
+        Color32 center = ReadScreenPixel(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+        bool amber = center.r > 180 && center.g > 120 && center.g - center.b > 45;
+        Assert.That(amber, Is.EqualTo(hit), "The amber hit mark must appear only on a hit.");
+#endif
+    }
+
+#if NEKO_TEST_VIDEO
+    private static Color32 ReadScreenPixel(Vector2 guiPosition)
+    {
+        var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
+        pixel.ReadPixels(new Rect((int)guiPosition.x, Screen.height - 1 - (int)guiPosition.y, 1, 1), 0, 0);
+        pixel.Apply();
+        Color32 color = pixel.GetPixels32()[0];
+        Object.Destroy(pixel);
+        return color;
+    }
+#endif
 
     [UnityTest]
     public IEnumerator LethalAttackShowsGameOverInsteadOfDawn()
