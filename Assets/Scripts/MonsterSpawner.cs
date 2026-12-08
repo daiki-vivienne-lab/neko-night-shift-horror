@@ -31,7 +31,7 @@ public sealed class MonsterSpawner : MonoBehaviour
         if (shiftEnded)
             return;
 
-        if (clock.IsDawn)
+        if (clock.IsShiftOver)
         {
             shiftEnded = true;
             foreach (MonsterApproach monster in GetComponentsInChildren<MonsterApproach>())
@@ -43,6 +43,6 @@ public sealed class MonsterSpawner : MonoBehaviour
             return;
 
         var monsterInstance = Instantiate(monsterPrefab, transform.position, transform.rotation, transform);
-        monsterInstance.SetTarget(employee);
+        monsterInstance.SetTarget(employee, clock);
     }
 }

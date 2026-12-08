@@ -15,6 +15,7 @@ public sealed class DawnEnding : MonoBehaviour
     private PanelSettings panelSettings;
     private ThemeStyleSheet theme;
     private bool returning;
+    private bool gameOverShown;
 
     private void Awake()
     {
@@ -23,11 +24,20 @@ public sealed class DawnEnding : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (clock.IsGameOver)
+        {
+            if (!gameOverShown)
+            {
+                gameOverShown = true;
+                StopPlayer();
+                BuildEndingPanel("Game over", "game-over-message");
+            }
+            return;
+        }
+
         if (sequence.TryStart(clock.IsDawn))
         {
-            cat.enabled = false;
-            UnityEngine.Cursor.lockState = CursorLockMode.None;
-            UnityEngine.Cursor.visible = true;
+            StopPlayer();
             foreach (Light light in windowLights)
                 light.enabled = true;
             parkingLight.enabled = true;
@@ -44,10 +54,17 @@ public sealed class DawnEnding : MonoBehaviour
         parkingLight.intensity = 2.4f * blend;
         view.backgroundColor = Color.Lerp(nightSky, new Color(0.67f, 0.78f, 0.88f), blend);
         if (sequence.ShowEnding)
-            BuildEndingPanel();
+            BuildEndingPanel("Dawn has come", "ending-message");
     }
 
-    private void BuildEndingPanel()
+    private void StopPlayer()
+    {
+        cat.enabled = false;
+        UnityEngine.Cursor.lockState = CursorLockMode.None;
+        UnityEngine.Cursor.visible = true;
+    }
+
+    private void BuildEndingPanel(string caption, string messageName)
     {
         // All styles for the small ending panel are set here, without a theme asset.
         theme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
@@ -74,7 +91,7 @@ public sealed class DawnEnding : MonoBehaviour
         panel.style.color = Color.white;
         root.Add(panel);
 
-        var message = new Label("Dawn has come") { name = "ending-message" };
+        var message = new Label(caption) { name = messageName };
         message.style.fontSize = 23f;
         message.style.unityTextAlign = TextAnchor.MiddleCenter;
         panel.Add(message);

@@ -6,6 +6,7 @@ GameObject:
   m_Component:
   - component: {fileID: 101}
   - component: {fileID: 102}
+  - component: {fileID: 103}
   m_Layer: 0
   m_Name: Night Monster
   m_TagString: Untagged
@@ -32,6 +33,14 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   speed: 1.25
   stopDistance: 0.75
+--- !u!65 &103
+BoxCollider:
+  m_GameObject: {fileID: 100}
+  m_Enabled: 1
+  m_IsTrigger: 1
+  serializedVersion: 3
+  m_Size: {x: 0.49, y: 1.08, z: 0.38}
+  m_Center: {x: 0, y: 0.54, z: 0}
 --- !u!1 &110
 GameObject:
   serializedVersion: 6
