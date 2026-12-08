@@ -32,6 +32,7 @@ public class MonsterAttackTests
         Assert.That(employee.CurrentHp, Is.EqualTo(employee.MaxHp));
         Assert.That(cat.HandlePunchInput(false), Is.False);
         Assert.That(feedback.SwingVisible, Is.False);
+        Assert.That(feedback.HitSoundPlayCount, Is.Zero);
 
         float deadline = Time.time + 7f;
         while (employee.CurrentHp == employee.MaxHp && Time.time < deadline)
@@ -45,6 +46,7 @@ public class MonsterAttackTests
         cat.transform.rotation = Quaternion.LookRotation(Vector3.right);
         Assert.That(cat.HandlePunchInput(true), Is.False, "Punch should miss outside its reach.");
         yield return ObserveSwing(feedback, false);
+        Assert.That(feedback.HitSoundPlayCount, Is.Zero);
         yield return new WaitForSeconds(0.52f);
         Assert.That(feedback.SwingVisible, Is.False);
         Assert.That(monster.IsAttacking, Is.True);
@@ -53,12 +55,14 @@ public class MonsterAttackTests
         cat.transform.rotation = Quaternion.LookRotation(Vector3.left);
         Assert.That(cat.HandlePunchInput(true), Is.False, "Punch should miss when facing away.");
         yield return ObserveSwing(feedback, false);
+        Assert.That(feedback.HitSoundPlayCount, Is.Zero);
         yield return new WaitForSeconds(0.52f);
 
         cat.transform.rotation = Quaternion.LookRotation(Vector3.right);
         int hpBeforeHit = employee.CurrentHp;
         // Feed the action consumed by Fire1. The aim, raycast and feedback are the production path.
         Assert.That(cat.HandlePunchInput(true), Is.True);
+        Assert.That(feedback.HitSoundPlayCount, Is.EqualTo(1));
         Assert.That(monster.IsAttacking, Is.False);
         yield return ObserveSwing(feedback, true);
 #if NEKO_TEST_VIDEO
@@ -69,6 +73,7 @@ public class MonsterAttackTests
         Assert.That(feedback.HitVisible, Is.False);
         Assert.That(spawner.GetComponentsInChildren<MonsterApproach>(), Is.Empty);
         Assert.That(employee.CurrentHp, Is.EqualTo(hpBeforeHit));
+        Assert.That(feedback.HitSoundPlayCount, Is.EqualTo(1));
     }
 
     private static IEnumerator ObserveSwing(CatPunchFeedback feedback, bool hit)

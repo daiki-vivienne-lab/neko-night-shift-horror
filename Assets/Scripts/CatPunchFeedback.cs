@@ -13,12 +13,15 @@ public sealed class CatPunchFeedback : MonoBehaviour
 
     private Texture2D paw;
     private Texture2D hitMark;
+    private AudioSource hitSource;
+    private AudioClip hitSound;
     private float punchTime;
     private bool didHit;
 
     private float Elapsed => Time.time - punchTime;
     internal bool SwingVisible => Elapsed < SwingSeconds;
     internal bool HitVisible => didHit && Elapsed < HitSeconds;
+    internal int HitSoundPlayCount { get; private set; }
 
     internal Rect PawBounds
     {
@@ -45,6 +48,50 @@ public sealed class CatPunchFeedback : MonoBehaviour
     {
         punchTime = Time.time;
         didHit = hit;
+        if (hit)
+            PlayHitSound();
+    }
+
+    private void PlayHitSound()
+    {
+        if (hitSource == null)
+        {
+            hitSound = MakeHitSound();
+            hitSource = gameObject.AddComponent<AudioSource>();
+            hitSource.playOnAwake = false;
+            hitSource.spatialBlend = 0f;
+            hitSource.volume = 0.35f;
+        }
+
+        hitSource.PlayOneShot(hitSound);
+        HitSoundPlayCount++;
+    }
+
+    private static AudioClip MakeHitSound()
+    {
+        const int sampleRate = 24000;
+        const float duration = 0.09f;
+        var samples = new float[Mathf.RoundToInt(sampleRate * duration)];
+        var random = new System.Random(1701);
+        float fast = 0f;
+        float slow = 0f;
+        float phase = 0f;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float t = (float)i / sampleRate;
+            float noise = (float)(random.NextDouble() * 2d - 1d);
+            fast += 0.65f * (noise - fast);
+            slow += 0.07f * (noise - slow);
+            phase += 2f * Mathf.PI * Mathf.Lerp(1450f, 540f, t / duration) / sampleRate;
+            float edge = Mathf.Clamp01(t / 0.0015f) * Mathf.Clamp01((duration - t) / 0.013f);
+            // A quick, dry noise transient and a softer falling tap.
+            samples[i] = edge * (0.50f * (fast - slow) * Mathf.Exp(-t / 0.015f)
+                + 0.21f * Mathf.Sin(phase) * Mathf.Exp(-t / 0.009f));
+        }
+
+        var clip = AudioClip.Create("Cat punch hit", samples.Length, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     internal void Clear()
@@ -147,5 +194,6 @@ public sealed class CatPunchFeedback : MonoBehaviour
     {
         Destroy(paw);
         Destroy(hitMark);
+        Destroy(hitSound);
     }
 }
