@@ -40,7 +40,7 @@ public class PatrolClockTests
         yield return new WaitForSeconds(0.3f);
 #endif
         yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
-        yield return new WaitForSeconds(FridgeSoundAnomaly.DwellSeconds + 0.2f);
+        Assert.That(cat.HandleRepairInput(true), Is.True);
         AssertHighlights(markers, 0);
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
         Assert.That(clock.IsDawn, Is.False);

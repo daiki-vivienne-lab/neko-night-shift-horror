@@ -61,7 +61,10 @@ public class MonsterAttackTests
         cat.transform.rotation = Quaternion.LookRotation(Vector3.right);
         int hpBeforeHit = employee.CurrentHp;
         // Feed the action consumed by Fire1. The aim, raycast and feedback are the production path.
+        Assert.That(cat.HandleRepairInput(true), Is.False, "The repair action cannot repel the monster.");
+        Assert.That(monster.IsAttacking, Is.True);
         Assert.That(cat.HandlePunchInput(true), Is.True);
+        Assert.That(feedback.UsesLeftPaw, Is.False);
         Assert.That(feedback.HitSoundPlayCount, Is.EqualTo(1));
         Assert.That(monster.IsAttacking, Is.False);
         yield return ObserveSwing(feedback, true);

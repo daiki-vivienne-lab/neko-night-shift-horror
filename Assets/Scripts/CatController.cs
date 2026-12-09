@@ -8,6 +8,7 @@ using UnityEngine;
 public sealed class CatController : MonoBehaviour
 {
     [SerializeField] private Transform view;
+    [SerializeField] private PatrolClock clock;
 
     private const float EyeHeight = 0.30f;
     private const float WalkSpeed = 2.5f;
@@ -51,7 +52,10 @@ public sealed class CatController : MonoBehaviour
 
         Step(ReadMovement(Input.GetKey), look, Time.deltaTime);
         if (wasLocked && Cursor.lockState == CursorLockMode.Locked)
+        {
+            HandleRepairInput(Input.GetMouseButtonDown(1));
             HandlePunchInput(Input.GetButtonDown("Fire1"));
+        }
     }
 
     internal bool HandlePunchInput(bool pressed)
@@ -62,6 +66,15 @@ public sealed class CatController : MonoBehaviour
         bool hit = TryRepelMonster();
         punchFeedback.Play(hit);
         return hit;
+    }
+
+    internal bool HandleRepairInput(bool pressed)
+    {
+        if (!pressed || clock == null || !clock.TryRepairFridge())
+            return false;
+
+        punchFeedback.PlayRepair();
+        return true;
     }
 
     private bool TryRepelMonster()

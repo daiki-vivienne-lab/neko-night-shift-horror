@@ -68,6 +68,7 @@ public class AutonomousClockTests
         yield return new WaitForSeconds(1f);
         Assert.That(clock.IsAnomalyResolved(0), Is.False);
         AssertClockRate(clock, startingMinute, startedAt);
+        Assert.That(cat.HandleRepairInput(true), Is.True);
         yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumNormal"));
         AssertClockRate(clock, startingMinute, startedAt);
@@ -90,18 +91,27 @@ public class AutonomousClockTests
         var clock = Object.FindFirstObjectByType<PatrolClock>();
         var cat = Object.FindFirstObjectByType<CatController>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
-        var audio = Object.FindFirstObjectByType<FridgeSoundAnomaly>().GetComponent<AudioSource>();
+        var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
+        var audio = fridge.GetComponent<AudioSource>();
+        var alert = fridge.transform.Find("Fridge directional alert").GetComponent<AudioSource>();
         clock.ShiftDurationSeconds = 6f;
 
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumAltered"));
+        yield return new WaitForSeconds(1f);
+        Assert.That(fridge.AlertPlayCount, Is.GreaterThan(0));
 
         yield return WaitForDawn(clock);
+        int finalAlertCount = fridge.AlertPlayCount;
+        Assert.That(alert.isPlaying, Is.False);
+        Assert.That(fridge.AlertEnabled, Is.False);
         Assert.That(clock.IsAnomalyResolved(0), Is.False);
         Assert.That(clock.IsAnomalyActive, Is.False);
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumNormal"));
         yield return WaitForEnding(ending);
+        yield return new WaitForSeconds(1.7f);
+        Assert.That(fridge.AlertPlayCount, Is.EqualTo(finalAlertCount));
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1f);
         VideoCapture.MarkPreview();

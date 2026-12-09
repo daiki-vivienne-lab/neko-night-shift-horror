@@ -70,7 +70,7 @@ public sealed class PatrolClock : MonoBehaviour
         {
             PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];
             anomaly.Tick(cat.position, Time.deltaTime);
-            if (!anomaly.RequiresInteraction || Input.GetKeyDown(KeyCode.E))
+            if (!(anomaly is FridgeSoundAnomaly) && (!anomaly.RequiresInteraction || Input.GetKeyDown(KeyCode.E)))
                 TryResolveAnomaly();
             return;
         }
@@ -91,6 +91,17 @@ public sealed class PatrolClock : MonoBehaviour
             return false;
 
         PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];
+        return !(anomaly is FridgeSoundAnomaly) && Resolve(anomaly);
+    }
+
+    internal bool TryRepairFridge()
+    {
+        return IsAnomalyActive && phaseAnomalies[progress.Phase] is FridgeSoundAnomaly fridge
+            && Resolve(fridge);
+    }
+
+    private bool Resolve(PatrolAnomaly anomaly)
+    {
         if (!anomaly.CanResolve(cat.position))
             return false;
 
@@ -124,7 +135,8 @@ public sealed class PatrolClock : MonoBehaviour
             };
         }
         GUI.Box(new Rect(Screen.width - 112f, 12f, 100f, 36f), ClockText, clockStyle);
-        if (IsAnomalyActive && phaseAnomalies[progress.Phase].RequiresInteraction &&
+        if (IsAnomalyActive && !(phaseAnomalies[progress.Phase] is FridgeSoundAnomaly) &&
+            phaseAnomalies[progress.Phase].RequiresInteraction &&
             phaseAnomalies[progress.Phase].CanResolve(cat.position))
             GUI.Box(new Rect((Screen.width - 100f) / 2f, Screen.height - 64f, 100f, 36f), "E", clockStyle);
     }

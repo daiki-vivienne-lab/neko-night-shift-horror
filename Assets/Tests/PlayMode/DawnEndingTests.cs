@@ -31,7 +31,10 @@ public class DawnEndingTests
         {
             yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
             if (phase == 0)
+            {
                 ParkingLotLightAnomalyTests.MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
+                Assert.That(cat.HandleRepairInput(true), Is.True);
+            }
             yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, phase);
         }
 

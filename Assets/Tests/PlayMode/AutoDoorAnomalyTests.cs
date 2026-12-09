@@ -37,6 +37,7 @@ public class AutoDoorAnomalyTests
         Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX));
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
+        Assert.That(cat.HandleRepairInput(true), Is.True);
         yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
         yield return ReachPatrolPoints(clock, cat);

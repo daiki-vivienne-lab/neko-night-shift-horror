@@ -26,7 +26,7 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
                 "PatrolClockTests.PatrolHighlightsNextPointAndRestartsAfterResolution",
                 "PatrolAnomalyTests.PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled",
-                "FridgeSoundAnomalyTests.FridgeHumReturnsOnlyAfterContinuousDwell",
+                "FridgeSoundAnomalyTests.FridgeCueAndFirstHintLeadToLeftPawRepair",
                 "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly",
                 "ParkingLotLightAnomalyTests.ParkingLightFlickersAndSafeDwellRestoresAmbience",
                 "OutdoorAmbienceTests.OutdoorAmbienceFadesAtDoorAndMutesUntilAnomalyResolves",

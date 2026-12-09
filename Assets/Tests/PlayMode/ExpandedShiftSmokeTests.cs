@@ -74,6 +74,7 @@ public class ExpandedShiftSmokeTests
 #endif
         ParkingLotLightAnomalyTests.MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
         cat.transform.rotation = Quaternion.identity;
+        Assert.That(cat.HandleRepairInput(true), Is.True);
         yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         yield return null; // Give the spawner its LateUpdate after resolution.
         Assert.That(clock.IsDawn, Is.False);

@@ -45,6 +45,7 @@ public class ShiftSmokeTests
         yield return WalkPatrol(clock, cat);
         Assert.That(fridge.clip.name, Is.EqualTo("FridgeHumAltered"));
         yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
+        Assert.That(cat.HandleRepairInput(true), Is.True);
         yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         AssertResolved(clock, 0);
         Assert.That(fridge.clip, Is.SameAs(normalHum));
