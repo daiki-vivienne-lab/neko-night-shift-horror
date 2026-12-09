@@ -14,6 +14,7 @@ public class ParkingLotLightAnomalyTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         var streetlight = Object.FindFirstObjectByType<ParkingLotLightAnomaly>();
@@ -28,6 +29,7 @@ public class ParkingLotLightAnomalyTests
         for (int phase = 0; phase < 2; phase++)
         {
             yield return ReachPatrolPoints(clock, cat);
+            yield return anomalyTime.BeginNext();
             Assert.That(bulb.enabled, Is.True);
             Assert.That(outside.mute, Is.False);
             if (phase == 0)
@@ -41,6 +43,7 @@ public class ParkingLotLightAnomalyTests
         var fridgeClip = fridgeAudio.clip;
         bool fridgeMuted = fridgeAudio.mute;
         yield return ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         var safeArea = GameObject.Find("ParkingLotSafeArea");
         Assert.That(safeArea, Is.Not.Null);
         Assert.That(clock.IsAnomalyActive, Is.True);

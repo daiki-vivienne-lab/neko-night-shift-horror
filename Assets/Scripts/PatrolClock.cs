@@ -11,15 +11,33 @@ public sealed class PatrolClock : MonoBehaviour
     private const float ReachRadius = 0.5f;
     private readonly PatrolProgress progress = new PatrolProgress();
     private GUIStyle clockStyle;
+    private int? shiftSeed;
+    private AnomalySchedule anomalies;
+    private System.Func<double> anomalyTime;
     private bool useCaptureTime;
     private double shiftStartedAt;
+
+    internal int Seed
+    {
+        get
+        {
+            if (!shiftSeed.HasValue)
+                shiftSeed = ShiftRandom.ReadSeed(System.Environment.GetCommandLineArgs(),
+                    () => System.Guid.NewGuid().GetHashCode());
+            return shiftSeed.Value;
+        }
+    }
 
     public bool IsDawn => MinuteOfShift == ShiftTime.DawnMinute;
     public bool IsGameOver { get; private set; }
     internal bool IsShiftOver => IsDawn || IsGameOver;
-    public bool IsAnomalyResolved(int phase) => progress.IsAnomalyResolved(phase);
+    public bool IsAnomalyResolved(int index) => anomalies.IsResolved(index);
 
-    internal bool IsAnomalyActive => !IsShiftOver && progress.IsAnomalyActive;
+    internal bool IsAnomalyActive => !IsShiftOver && anomalies.ActiveIndex >= 0;
+    internal int ActiveAnomalyIndex => anomalies.ActiveIndex;
+    internal double NextAnomalyTime => anomalies.DueAt;
+    private double AnomalyElapsed => anomalyTime == null ? Now - shiftStartedAt : anomalyTime();
+
     internal int MinuteOfShift { get; private set; }
     internal string ClockText => $"{MinuteOfShift / 60:00}:{MinuteOfShift % 60:00}";
 
@@ -31,11 +49,19 @@ public sealed class PatrolClock : MonoBehaviour
 
     private double Now => useCaptureTime ? Time.timeAsDouble : Time.unscaledTimeAsDouble;
 
+    internal void ConfigureAnomalies(AnomalySchedule schedule, System.Func<double> elapsed = null)
+    {
+        anomalies = schedule;
+        anomalyTime = elapsed;
+    }
+
     private void Awake()
     {
         // Fixed-framerate recording advances Unity's playback clock, not wall time.
         useCaptureTime = Time.captureFramerate > 0;
         shiftStartedAt = Now;
+        ConfigureAnomalies(new AnomalySchedule(Seed, phaseAnomalies.Length));
+        Debug.Log($"Shift seed: {Seed}");
         var color = new MaterialPropertyBlock();
         color.SetColor("_Color", new Color(1f, 0.82f, 0.12f));
         foreach (GameObject marker in markers)
@@ -62,27 +88,22 @@ public sealed class PatrolClock : MonoBehaviour
             return;
         }
 
-        // The last anomaly can resolve before dawn, leaving no next patrol point.
-        if (progress.IsComplete)
-            return;
-
-        if (IsAnomalyActive)
+        if (anomalies.TryBegin(AnomalyElapsed))
         {
-            PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];
+            phaseAnomalies[anomalies.ActiveIndex].Begin();
+        }
+        else if (IsAnomalyActive)
+        {
+            PatrolAnomaly anomaly = phaseAnomalies[anomalies.ActiveIndex];
             anomaly.Tick(cat.position, Time.deltaTime);
             if (!(anomaly is FridgeSoundAnomaly) && (!anomaly.RequiresInteraction || Input.GetKeyDown(KeyCode.E)))
                 TryResolveAnomaly();
-            return;
         }
 
         int next = progress.NextPoint;
         Vector3 offset = cat.position - markers[next].transform.position;
-        if (offset.sqrMagnitude > ReachRadius * ReachRadius || !progress.TryReach(next))
-            return;
-
-        UpdateHighlights();
-        if (IsAnomalyActive)
-            phaseAnomalies[progress.Phase].Begin();
+        if (offset.sqrMagnitude <= ReachRadius * ReachRadius && progress.TryReach(next))
+            UpdateHighlights();
     }
 
     internal bool TryResolveAnomaly()
@@ -90,13 +111,13 @@ public sealed class PatrolClock : MonoBehaviour
         if (!IsAnomalyActive)
             return false;
 
-        PatrolAnomaly anomaly = phaseAnomalies[progress.Phase];
+        PatrolAnomaly anomaly = phaseAnomalies[anomalies.ActiveIndex];
         return !(anomaly is FridgeSoundAnomaly) && Resolve(anomaly);
     }
 
     internal bool TryRepairFridge()
     {
-        return IsAnomalyActive && phaseAnomalies[progress.Phase] is FridgeSoundAnomaly fridge
+        return IsAnomalyActive && phaseAnomalies[anomalies.ActiveIndex] is FridgeSoundAnomaly fridge
             && Resolve(fridge);
     }
 
@@ -106,15 +127,15 @@ public sealed class PatrolClock : MonoBehaviour
             return false;
 
         anomaly.End();
-        progress.TryResolveAnomaly();
-        UpdateHighlights();
+        anomalies.Resolve(AnomalyElapsed);
         return true;
     }
 
     private void FinishPatrol()
     {
-        if (progress.IsAnomalyActive)
-            phaseAnomalies[progress.Phase].End();
+        if (anomalies.ActiveIndex >= 0)
+            phaseAnomalies[anomalies.ActiveIndex].End();
+        anomalies.End();
         UpdateHighlights();
     }
 
@@ -135,9 +156,9 @@ public sealed class PatrolClock : MonoBehaviour
             };
         }
         GUI.Box(new Rect(Screen.width - 112f, 12f, 100f, 36f), ClockText, clockStyle);
-        if (IsAnomalyActive && !(phaseAnomalies[progress.Phase] is FridgeSoundAnomaly) &&
-            phaseAnomalies[progress.Phase].RequiresInteraction &&
-            phaseAnomalies[progress.Phase].CanResolve(cat.position))
+        if (IsAnomalyActive && !(phaseAnomalies[anomalies.ActiveIndex] is FridgeSoundAnomaly) &&
+            phaseAnomalies[anomalies.ActiveIndex].RequiresInteraction &&
+            phaseAnomalies[anomalies.ActiveIndex].CanResolve(cat.position))
             GUI.Box(new Rect((Screen.width - 100f) / 2f, Screen.height - 64f, 100f, 36f), "E", clockStyle);
     }
 }

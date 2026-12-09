@@ -17,7 +17,7 @@ TESTS = (
     "StartGameFromTitleActivatesGameScene",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
-    "PatrolHighlightsNextPointAndRestartsAfterResolution",
+    "PatrolKeepsCyclingIndependentlyOfAnomaly",
     "PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled",
     "FridgeCueAndFirstHintLeadToLeftPawRepair",
     "DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly",
@@ -34,6 +34,7 @@ TESTS = (
     "LethalAttackShowsGameOverInsteadOfDawn",
     "ExpandedShiftSurvivesAttackAndReachesDawn",
     "ExpandedShiftUnopposedAttackEndsInGameOver",
+    "SeededShiftReplaysAnomalyAndSpawnSequenceWithoutPatrolling",
 )
 
 

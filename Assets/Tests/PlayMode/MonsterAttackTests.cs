@@ -18,6 +18,7 @@ public class MonsterAttackTests
         var spawner = Object.FindFirstObjectByType<MonsterSpawner>();
         var cat = Object.FindFirstObjectByType<CatController>();
         var feedback = cat.GetComponent<CatPunchFeedback>();
+        spawner.UseSeed(ControlledAnomalyTime.InOrderSeed);
         spawner.SetTiming(0.8f, 0.4f, 0.4f);
 #if NEKO_TEST_VIDEO
         // Keep the real cat camera throughout the clip, looking down the approach route.
@@ -129,6 +130,7 @@ public class MonsterAttackTests
         clock.ShiftDurationSeconds = 10f;
         float nominalDawn = Time.time + clock.ShiftDurationSeconds;
         employee.TakeDamage(employee.MaxHp - 10);
+        spawner.UseSeed(ControlledAnomalyTime.InOrderSeed);
         spawner.SetTiming(0.8f, 0.4f, 0.4f);
 #if NEKO_TEST_VIDEO
         FrameCheckout();
