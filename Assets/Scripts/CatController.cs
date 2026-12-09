@@ -9,6 +9,7 @@ public sealed class CatController : MonoBehaviour
 {
     [SerializeField] private Transform view;
     [SerializeField] private PatrolClock clock;
+    [SerializeField] private bool suppressPunch;
 
     private const float EyeHeight = 0.30f;
     private const float WalkSpeed = 2.5f;
@@ -60,7 +61,7 @@ public sealed class CatController : MonoBehaviour
 
     internal bool HandlePunchInput(bool pressed)
     {
-        if (!pressed)
+        if (!pressed || suppressPunch)
             return false;
 
         bool hit = TryRepelMonster();
