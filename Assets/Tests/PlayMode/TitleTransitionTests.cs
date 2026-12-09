@@ -29,6 +29,9 @@ public class TitleTransitionTests
         yield return null;
 
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Game"));
+        Assert.That(Object.FindFirstObjectByType<StoreEmployee>(), Is.Not.Null);
+        Assert.That(Object.FindFirstObjectByType<PatrolClock>(), Is.Not.Null);
+        Assert.That(Object.FindFirstObjectByType<MimicClerkEncounter>(), Is.Null);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1f);
 #endif
