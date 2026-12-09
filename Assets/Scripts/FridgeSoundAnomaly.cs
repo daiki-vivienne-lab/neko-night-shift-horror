@@ -9,8 +9,17 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
     private AudioSource source;
     private AudioSource startCue;
     private AudioClip impact;
+    private AudioSource directionalAlert;
+    private bool alertEnabled;
+    private float nextAlertTime;
+
+    private const float AlertDelay = 0.65f;
+    private const float AlertInterval = 1.6f;
+    private const float AlertReentryMargin = 0.35f;
 
     internal int StartCuePlayCount { get; private set; }
+    internal int AlertPlayCount { get; private set; }
+    internal bool AlertEnabled => alertEnabled;
     internal bool HintVisible => repair.IsHintVisible(Time.time);
 
     private void Awake()
@@ -25,6 +34,12 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
         startCue = emitter.AddComponent<AudioSource>();
         ConfigureSpatialAudio(startCue, 3.5f, 16f);
         startCue.volume = 0.85f;
+
+        var alertEmitter = new GameObject("Fridge directional alert");
+        alertEmitter.transform.SetParent(transform, false);
+        directionalAlert = alertEmitter.AddComponent<AudioSource>();
+        ConfigureSpatialAudio(directionalAlert, startCue.minDistance, startCue.maxDistance);
+        directionalAlert.volume = 0.42f;
     }
 
     public override void Begin()
@@ -36,12 +51,16 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
             impact = MakeStartCue();
         startCue.PlayOneShot(impact);
         StartCuePlayCount++;
+        alertEnabled = true;
+        nextAlertTime = Time.time + AlertDelay;
         Play(alteredHum);
     }
 
     internal override void Tick(Vector3 catPosition, float deltaTime)
     {
-        repair.ObserveDistance((catPosition - transform.position).sqrMagnitude, Time.time);
+        float distanceSquared = (catPosition - transform.position).sqrMagnitude;
+        repair.ObserveDistance(distanceSquared, Time.time);
+        UpdateAlert(distanceSquared);
     }
 
     public override bool CanResolve(Vector3 catPosition) =>
@@ -50,7 +69,65 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
     public override void End()
     {
         repair.End();
+        alertEnabled = false;
+        directionalAlert.Stop();
         Play(normalHum);
+    }
+
+    private void UpdateAlert(float distanceSquared)
+    {
+        float humRange = source.maxDistance;
+        if (distanceSquared <= humRange * humRange)
+        {
+            if (alertEnabled)
+                directionalAlert.Stop();
+            alertEnabled = false;
+            return;
+        }
+
+        if (!alertEnabled)
+        {
+            float resumeDistance = humRange + AlertReentryMargin;
+            if (distanceSquared < resumeDistance * resumeDistance)
+                return;
+
+            alertEnabled = true;
+            nextAlertTime = Time.time + AlertDelay;
+        }
+
+        if (Time.time < nextAlertTime)
+            return;
+
+        if (directionalAlert.clip == null)
+            directionalAlert.clip = MakeDirectionalAlert();
+        directionalAlert.Play();
+        AlertPlayCount++;
+        nextAlertTime = Time.time + AlertInterval;
+    }
+
+    private static AudioClip MakeDirectionalAlert()
+    {
+        const int rate = 24000;
+        const float length = 0.24f;
+        var samples = new float[Mathf.RoundToInt(rate * length)];
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float t = (float)i / rate;
+            bool second = t >= 0.13f;
+            float age = second ? t - 0.13f : t;
+            if (age >= 0.085f)
+                continue;
+
+            float envelope = Mathf.Clamp01(age / 0.008f)
+                * Mathf.Clamp01((0.085f - age) / 0.02f);
+            float frequency = second ? 790f : 960f;
+            float phase = 2f * Mathf.PI * frequency * age;
+            samples[i] = envelope * (0.50f * Mathf.Sin(phase) + 0.12f * Mathf.Sin(2f * phase));
+        }
+
+        var clip = AudioClip.Create("Fridge directional warning", samples.Length, 1, rate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     private void Play(AudioClip clip)
@@ -122,5 +199,7 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
     private void OnDestroy()
     {
         Destroy(impact);
+        if (directionalAlert != null)
+            Destroy(directionalAlert.clip);
     }
 }

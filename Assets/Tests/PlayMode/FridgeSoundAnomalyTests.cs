@@ -30,6 +30,13 @@ public class FridgeSoundAnomalyTests
         Assert.That(cue.playOnAwake || cue.loop, Is.False);
         Assert.That(cue.maxDistance, Is.GreaterThan(audio.maxDistance));
         Assert.That(fridge.StartCuePlayCount, Is.Zero);
+        var alert = fridge.transform.Find("Fridge directional alert").GetComponent<AudioSource>();
+        Assert.That(alert.transform.position, Is.EqualTo(cue.transform.position));
+        Assert.That(alert.spatialBlend, Is.EqualTo(1f));
+        Assert.That(alert.rolloffMode, Is.EqualTo(AudioRolloffMode.Linear));
+        Assert.That(alert.maxDistance, Is.EqualTo(cue.maxDistance));
+        Assert.That(alert.loop || alert.playOnAwake, Is.False);
+        Assert.That(fridge.AlertPlayCount, Is.Zero);
         cat.enabled = false;
 
         Vector3 spawn = cat.transform.position;
@@ -66,19 +73,29 @@ public class FridgeSoundAnomalyTests
         Assert.That(cat.HandleRepairInput(true), Is.False, "Right click cannot repair at a distance.");
         Assert.That(feedback.SwingVisible, Is.False);
 
-#if NEKO_TEST_VIDEO
-        yield return new WaitForSeconds(0.65f); // Hold the distant viewpoint at the onset.
-#endif
+        Assert.That(fridge.AlertPlayCount, Is.Zero, "The initial knock comes first.");
+        yield return WaitForAlerts(fridge, 2);
+        Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
+
         yield return WalkToFridge(cat);
+        Assert.That(fridge.AlertEnabled, Is.False);
+        Assert.That(alert.isPlaying, Is.False);
         Assert.That(Vector3.Distance(listener.position, audio.transform.position), Is.LessThan(audio.maxDistance));
         Assert.That(fridge.HintVisible, Is.True);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.7f);
         VideoCapture.MarkPreview();
 #endif
-        yield return WalkTo(cat, new Vector3(-2.8f, 0f, 4.7f));
+        int nearAlertCount = fridge.AlertPlayCount;
+        yield return new WaitForSeconds(1.7f);
+        Assert.That(fridge.AlertPlayCount, Is.EqualTo(nearAlertCount));
+        yield return WalkTo(cat, new Vector3(-0.3f, 0f, 4.7f));
         Assert.That(fridge.HintVisible, Is.False);
+        yield return WaitForAlerts(fridge, nearAlertCount + 1);
+        Assert.That(fridge.AlertEnabled, Is.True);
+
         yield return WalkToFridge(cat);
+        Assert.That(fridge.AlertEnabled, Is.False);
         Assert.That(fridge.HintVisible, Is.False, "The hint only appears on the first approach.");
         yield return new WaitForSeconds(3.25f);
         Assert.That(audio.clip, Is.SameAs(altered));
@@ -116,13 +133,26 @@ public class FridgeSoundAnomalyTests
         yield return new WaitForSeconds(0.65f);
 #endif
 
+        int repairedAlertCount = fridge.AlertPlayCount;
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return new WaitForSeconds(1.7f);
+        Assert.That(fridge.AlertEnabled, Is.False);
+        Assert.That(fridge.AlertPlayCount, Is.EqualTo(repairedAlertCount));
+        Assert.That(alert.isPlaying, Is.False);
         ParkingLotLightAnomalyTests.MoveCat(cat, FridgeApproach);
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(cat.HandleRepairInput(true), Is.False, "Right click cannot resolve the door anomaly.");
         Assert.That(clock.IsAnomalyResolved(1), Is.False);
         Assert.That(fridge.StartCuePlayCount, Is.EqualTo(1));
         cat.enabled = true;
+    }
+
+    private static IEnumerator WaitForAlerts(FridgeSoundAnomaly fridge, int minimum)
+    {
+        float deadline = Time.time + 3.5f;
+        while (fridge.AlertPlayCount < minimum && Time.time < deadline)
+            yield return null;
+        Assert.That(fridge.AlertPlayCount, Is.GreaterThanOrEqualTo(minimum));
     }
 
     internal static IEnumerator WalkToFridge(CatController cat)
