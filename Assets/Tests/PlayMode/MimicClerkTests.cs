@@ -30,6 +30,8 @@ public class MimicClerkTests
         var camera = Camera.main;
         Assert.That(cat, Is.Not.Null);
         Assert.That(encounter, Is.Not.Null);
+        Assert.That(encounter.OpeningLineVisible, Is.True, "The clerk line must be visible on entry.");
+        Assert.That(cat.isActiveAndEnabled, Is.True, "The opening line must leave movement available.");
         Assert.That(camera, Is.Not.Null);
         Assert.That(camera.transform.parent, Is.EqualTo(cat.transform));
         Assert.That(camera.transform.localPosition.y, Is.EqualTo(0.30f).Within(0.02f));
@@ -55,9 +57,10 @@ public class MimicClerkTests
         Assert.That(shadowInView.y, Is.InRange(0f, 1f));
         Assert.That(Vector3.Dot(mimic.forward, mimic.position - camera.transform.position),
             Is.LessThan(0f), "The cat starts on the back side of the clerk model.");
-#if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1.5f);
-#endif
+        Assert.That(encounter.OpeningLineVisible, Is.True, "The line must stay up long enough to read.");
+        yield return new WaitForSeconds(3f);
+        Assert.That(encounter.OpeningLineVisible, Is.False, "The line must clear without player input.");
 
         camera.transform.LookAt(focus);
         yield return null;

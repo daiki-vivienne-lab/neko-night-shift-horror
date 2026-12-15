@@ -1701,6 +1701,7 @@ MonoBehaviour:
   mimic: {fileID: 9201}
   lookTarget: {fileID: 9291}
   revealedFace: {fileID: 9280}
+  openingLine: {fileID: 2800000, guid: 3bb63e88fa1d463582d81ca006283365, type: 3}
 --- !u!1 &9400
 GameObject:
   serializedVersion: 6

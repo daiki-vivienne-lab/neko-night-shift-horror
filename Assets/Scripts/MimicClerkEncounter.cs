@@ -7,6 +7,10 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     [SerializeField] private Transform mimic;
     [SerializeField] private Transform lookTarget;
     [SerializeField] private GameObject revealedFace;
+    // 「今夜も私とお前だけだね」, rasterized in Noto Sans CJK JP to avoid player font fallback.
+    [SerializeField] private Texture2D openingLine;
+
+    private const float OpeningLineSeconds = 4f;
 
     private const float RevealDistance = 2f;
     private const float LookDot = 0.94f;
@@ -15,8 +19,27 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private Quaternion startRotation;
     private Quaternion endRotation;
     private float elapsed;
+    private float openingLineUntil;
 
     internal bool RevealStarted { get; private set; }
+    internal bool OpeningLineVisible => openingLine != null && Time.time < openingLineUntil;
+
+    private void OnEnable()
+    {
+        openingLineUntil = Time.time + OpeningLineSeconds;
+    }
+
+    private void OnGUI()
+    {
+        if (!OpeningLineVisible)
+            return;
+
+        float width = Mathf.Min(480f, Screen.width * 0.90f);
+        float height = width * openingLine.height / openingLine.width;
+        float bottomMargin = Mathf.Max(12f, Screen.height * 0.06f);
+        var bounds = new Rect((Screen.width - width) * 0.5f, Screen.height - height - bottomMargin, width, height);
+        GUI.DrawTexture(bounds, openingLine);
+    }
 
     private void Update()
     {
