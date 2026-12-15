@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -39,6 +40,7 @@ public class MimicClerkTests
 
         var real = GameObject.Find("Clerk at Register").transform;
         var mimic = GameObject.Find("Clerk at Back of Aisle").transform;
+        var shelf = GameObject.Find("Entrance shelf back").GetComponent<BoxCollider>();
         var face = mimic.Find("Revealed Face");
         var focus = mimic.Find("Clerk Gaze Target");
         var shadow = real.Find("Clerk Contact Shadow").GetComponent<MeshRenderer>();
@@ -57,10 +59,28 @@ public class MimicClerkTests
         Assert.That(shadowInView.y, Is.InRange(0f, 1f));
         Assert.That(Vector3.Dot(mimic.forward, mimic.position - camera.transform.position),
             Is.LessThan(0f), "The cat starts on the back side of the clerk model.");
+        Physics.SyncTransforms();
+        AssertClerkVisible(camera, real);
+        Assert.That(mimic.gameObject.activeInHierarchy, Is.True);
+        foreach (var part in mimic.GetComponentsInChildren<Renderer>())
+        {
+            Assert.That(part.enabled, Is.True);
+            foreach (Vector3 corner in Corners(part.bounds))
+                Assert.That(BlockingCollider(camera, corner, mimic), Is.SameAs(shelf),
+                    $"{part.name} must be hidden by the shelf from the starting eye position.");
+        }
+
         yield return new WaitForSeconds(1.5f);
         Assert.That(encounter.OpeningLineVisible, Is.True, "The line must stay up long enough to read.");
         yield return new WaitForSeconds(3f);
         Assert.That(encounter.OpeningLineVisible, Is.False, "The line must clear without player input.");
+
+        Quaternion startingView = camera.transform.rotation;
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -1.35f));
+        Assert.That(Quaternion.Angle(camera.transform.rotation, startingView), Is.LessThan(0.01f),
+            "The shelf should clear with a short walk straight ahead.");
+        AssertClerkVisible(camera, mimic);
+        Assert.That(encounter.RevealStarted, Is.False, "Discovering the clerk from here must not start the reveal.");
 
         camera.transform.LookAt(focus);
         yield return null;
@@ -69,6 +89,7 @@ public class MimicClerkTests
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1f);
 #endif
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 0.2f));
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.25f, 0f, 4.8f));
         Vector3 difference = mimic.position - cat.transform.position;
         Assert.That(new Vector2(difference.x, difference.z).magnitude, Is.LessThan(2f));
@@ -94,5 +115,37 @@ public class MimicClerkTests
         VideoCapture.MarkPreview();
         yield return new WaitForSeconds(2f);
 #endif
+    }
+
+    private static void AssertClerkVisible(Camera camera, Transform clerk)
+    {
+        foreach (string partName in new[] { "Uniform", "Head" })
+        {
+            Vector3 point = clerk.Find(partName).GetComponent<Renderer>().bounds.center;
+            Vector3 viewport = camera.WorldToViewportPoint(point);
+            Assert.That(viewport.z, Is.GreaterThan(0f));
+            Assert.That(viewport.x, Is.InRange(0f, 1f));
+            Assert.That(viewport.y, Is.InRange(0f, 1f));
+            Assert.That(BlockingCollider(camera, point, clerk), Is.Null, $"{clerk.name} {partName} must be visible.");
+        }
+    }
+
+    private static Collider BlockingCollider(Camera camera, Vector3 point, Transform clerk)
+    {
+        Vector3 eye = camera.transform.position;
+        Vector3 origin = eye + (point - eye).normalized * 0.18f;
+        if (Physics.Linecast(origin, point, out RaycastHit hit, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore) && hit.transform != clerk && !hit.transform.IsChildOf(clerk))
+            return hit.collider;
+
+        return null;
+    }
+
+    private static IEnumerable<Vector3> Corners(Bounds bounds)
+    {
+        for (int x = -1; x <= 1; x += 2)
+        for (int y = -1; y <= 1; y += 2)
+        for (int z = -1; z <= 1; z += 2)
+            yield return bounds.center + Vector3.Scale(bounds.extents, new Vector3(x, y, z));
     }
 }

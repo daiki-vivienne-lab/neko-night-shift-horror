@@ -1795,6 +1795,258 @@ Light:
   m_RenderMode: 1
   m_CullingMask: {serializedVersion: 2, m_Bits: 4294967295}
   m_RenderingLayerMask: 1
+--- !u!1 &9600
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9601}
+  - component: {fileID: 9602}
+  - component: {fileID: 9603}
+  - component: {fileID: 9604}
+  m_Layer: 0
+  m_Name: Entrance shelf back
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9601
+Transform:
+  m_GameObject: {fileID: 9600}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.96, y: 0.76, z: -0.55}
+  m_LocalScale: {x: 0.96, y: 1.52, z: 0.19}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &9602
+MeshFilter:
+  m_GameObject: {fileID: 9600}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9603
+MeshRenderer:
+  m_GameObject: {fileID: 9600}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 0
+  m_CastShadows: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 5fc7bf93839e454796f6a26908824ac7, type: 2}
+--- !u!65 &9604
+BoxCollider:
+  m_GameObject: {fileID: 9600}
+  m_Enabled: 1
+  m_IsTrigger: 0
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &9610
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9611}
+  - component: {fileID: 9612}
+  - component: {fileID: 9613}
+  - component: {fileID: 9614}
+  m_Layer: 0
+  m_Name: Entrance shelf lower board
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9611
+Transform:
+  m_GameObject: {fileID: 9610}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.96, y: 0.2, z: -0.34}
+  m_LocalScale: {x: 0.96, y: 0.1, z: 0.42}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &9612
+MeshFilter:
+  m_GameObject: {fileID: 9610}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9613
+MeshRenderer:
+  m_GameObject: {fileID: 9610}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 0
+  m_CastShadows: 0
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+--- !u!65 &9614
+BoxCollider:
+  m_GameObject: {fileID: 9610}
+  m_Enabled: 1
+  m_IsTrigger: 0
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &9620
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9621}
+  - component: {fileID: 9622}
+  - component: {fileID: 9623}
+  - component: {fileID: 9624}
+  m_Layer: 0
+  m_Name: Entrance shelf middle board
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9621
+Transform:
+  m_GameObject: {fileID: 9620}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.96, y: 0.69, z: -0.34}
+  m_LocalScale: {x: 0.96, y: 0.1, z: 0.42}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &9622
+MeshFilter:
+  m_GameObject: {fileID: 9620}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9623
+MeshRenderer:
+  m_GameObject: {fileID: 9620}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 0
+  m_CastShadows: 0
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+--- !u!65 &9624
+BoxCollider:
+  m_GameObject: {fileID: 9620}
+  m_Enabled: 1
+  m_IsTrigger: 0
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &9630
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9631}
+  - component: {fileID: 9632}
+  - component: {fileID: 9633}
+  - component: {fileID: 9634}
+  m_Layer: 0
+  m_Name: Entrance shelf upper board
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9631
+Transform:
+  m_GameObject: {fileID: 9630}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.96, y: 1.18, z: -0.34}
+  m_LocalScale: {x: 0.96, y: 0.1, z: 0.42}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &9632
+MeshFilter:
+  m_GameObject: {fileID: 9630}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9633
+MeshRenderer:
+  m_GameObject: {fileID: 9630}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 0
+  m_CastShadows: 0
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+--- !u!65 &9634
+BoxCollider:
+  m_GameObject: {fileID: 9630}
+  m_Enabled: 1
+  m_IsTrigger: 0
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &9640
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9641}
+  - component: {fileID: 9642}
+  - component: {fileID: 9643}
+  - component: {fileID: 9644}
+  m_Layer: 0
+  m_Name: Entrance shelf lower stock
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9641
+Transform:
+  m_GameObject: {fileID: 9640}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.05, y: 0.39, z: -0.31}
+  m_LocalScale: {x: 0.54, y: 0.28, z: 0.29}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &9642
+MeshFilter:
+  m_GameObject: {fileID: 9640}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9643
+MeshRenderer:
+  m_GameObject: {fileID: 9640}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 0
+  m_CastShadows: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 5fc7bf93839e454796f6a26908824ac7, type: 2}
+--- !u!65 &9644
+BoxCollider:
+  m_GameObject: {fileID: 9640}
+  m_Enabled: 1
+  m_IsTrigger: 0
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &9650
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9651}
+  - component: {fileID: 9652}
+  - component: {fileID: 9653}
+  - component: {fileID: 9654}
+  m_Layer: 0
+  m_Name: Entrance shelf middle stock
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &9651
+Transform:
+  m_GameObject: {fileID: 9650}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.87, y: 0.89, z: -0.31}
+  m_LocalScale: {x: 0.51, y: 0.3, z: 0.26}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &9652
+MeshFilter:
+  m_GameObject: {fileID: 9650}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9653
+MeshRenderer:
+  m_GameObject: {fileID: 9650}
+  m_Enabled: 1
+  m_RenderingLayerMask: 1
+  m_ReceiveShadows: 0
+  m_CastShadows: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 5fc7bf93839e454796f6a26908824ac7, type: 2}
+--- !u!65 &9654
+BoxCollider:
+  m_GameObject: {fileID: 9650}
+  m_Enabled: 1
+  m_IsTrigger: 0
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_Roots:
@@ -1829,3 +2081,9 @@ SceneRoots:
   - {fileID: 9401}
   - {fileID: 9411}
   - {fileID: 9421}
+  - {fileID: 9601}
+  - {fileID: 9611}
+  - {fileID: 9621}
+  - {fileID: 9631}
+  - {fileID: 9641}
+  - {fileID: 9651}
