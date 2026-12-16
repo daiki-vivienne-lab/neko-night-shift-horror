@@ -12,6 +12,17 @@ public sealed class TitleMenu : MonoBehaviour
         {
             StartGame();
         }
+
+        bounds.y += height + 8f;
+        if (GUI.Button(bounds, "店員の試作"))
+        {
+            StartMimicPrototype();
+        }
+    }
+
+    public void StartMimicPrototype()
+    {
+        SceneManager.LoadScene("MimicPrototype");
     }
 
     public void StartGame()

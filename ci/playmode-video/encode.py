@@ -15,6 +15,7 @@ WIDTH, HEIGHT, FPS = 1280, 720, 15
 PART = 20 * FPS
 TESTS = (
     "StartGameFromTitleActivatesGameScene",
+    "MimicRevealsOnlyWhenCatApproachesAndLooks",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndRestartsAfterResolution",
