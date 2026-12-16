@@ -23,12 +23,26 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private const float LookDot = 0.94f;
     private const float TurnSeconds = 0.55f;
 
+    private static readonly int SurfaceTint = Shader.PropertyToID("_Color");
+    // Two uneven dips over the case fault, with zero tangent at each turn.
+    private static readonly AnimationCurve CaseLightCurve = new AnimationCurve(
+        new Keyframe(0f, 1f),
+        new Keyframe(0.12f, 0.43f),
+        new Keyframe(0.28f, 0.87f),
+        new Keyframe(0.54f, 0.13f),
+        new Keyframe(1f, 1f));
+
     private enum Beat { OpeningLine, Quiet, Knock, ReactionLine, WaitingForDiscovery, Discovery }
 
     private readonly Plane[] discoveryFrustum = new Plane[6];
     private Camera playerCamera;
     private AudioSource knockSource;
-    private float restoreCaseLightAt;
+    private Light casePointLight;
+    private float caseLightIntensity;
+    private Renderer[] caseSurfaces;
+    private Color[] caseSurfaceTints;
+    private MaterialPropertyBlock caseLightProperties;
+    private float caseFlickerStartedAt = -1f;
     private Bounds mimicBounds;
     private Beat beat;
     private float nextBeatAt;
@@ -58,6 +72,15 @@ public sealed class MimicClerkEncounter : MonoBehaviour
         knockSource.dopplerLevel = 0f;
         knockSource.spread = 0f;
         knockSource.volume = 0.95f;
+        casePointLight = caseLighting.GetComponentInChildren<Light>();
+        caseLightIntensity = casePointLight.intensity;
+        caseSurfaces = caseLighting.GetComponentsInChildren<Renderer>();
+        caseSurfaceTints = new Color[caseSurfaces.Length];
+        for (int i = 0; i < caseSurfaces.Length; i++)
+            caseSurfaceTints[i] = caseSurfaces[i].sharedMaterial.GetColor(SurfaceTint);
+        caseLightProperties = new MaterialPropertyBlock();
+        SetCaseLightLevel(1f);
+
         AdvanceTo(Beat.OpeningLine, OpeningLineSeconds);
     }
 
@@ -82,8 +105,7 @@ public sealed class MimicClerkEncounter : MonoBehaviour
             return;
         }
 
-        if (!caseLighting.activeSelf && Time.time >= restoreCaseLightAt)
-            caseLighting.SetActive(true);
+        UpdateCaseLight();
 
         if (beat != Beat.Discovery)
         {
@@ -132,8 +154,7 @@ public sealed class MimicClerkEncounter : MonoBehaviour
             case Beat.Quiet:
                 knockSource.Play();
                 KnockPlayCount++;
-                restoreCaseLightAt = Time.time + caseFault.length;
-                caseLighting.SetActive(false);
+                caseFlickerStartedAt = Time.time;
                 AdvanceTo(Beat.Knock, ReactionDelay);
                 break;
             case Beat.Knock:
@@ -150,6 +171,30 @@ public sealed class MimicClerkEncounter : MonoBehaviour
                     AdvanceTo(Beat.Discovery, 0f);
                 }
                 break;
+        }
+    }
+
+    private void UpdateCaseLight()
+    {
+        if (caseFlickerStartedAt < 0f)
+            return;
+
+        float progress = Mathf.Clamp01((Time.time - caseFlickerStartedAt) / caseFault.length);
+        SetCaseLightLevel(CaseLightCurve.Evaluate(progress));
+        if (progress >= 1f)
+            caseFlickerStartedAt = -1f;
+    }
+
+    private void SetCaseLightLevel(float level)
+    {
+        casePointLight.intensity = caseLightIntensity * level;
+        for (int i = 0; i < caseSurfaces.Length; i++)
+        {
+            Color tint = caseSurfaceTints[i];
+            tint.a *= level;
+            caseSurfaces[i].GetPropertyBlock(caseLightProperties);
+            caseLightProperties.SetColor(SurfaceTint, tint);
+            caseSurfaces[i].SetPropertyBlock(caseLightProperties);
         }
     }
 

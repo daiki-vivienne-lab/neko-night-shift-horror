@@ -53,6 +53,12 @@ public class MimicClerkTests
         var caseLighting = GameObject.Find("Prototype case lighting");
         Assert.That(caseLighting, Is.Not.Null);
         var floorSpill = caseLighting.transform.Find("Case light on aisle floor").GetComponent<Renderer>();
+        var caseStrip = caseLighting.transform.Find("White case strip").GetComponent<Renderer>();
+        var casePointLight = caseLighting.GetComponentInChildren<Light>();
+        float steadyCaseIntensity = casePointLight.intensity;
+        int surfaceTint = Shader.PropertyToID("_Color");
+        var surfaceProperties = new MaterialPropertyBlock();
+        var caseSurfaces = new[] { floorSpill, caseStrip };
         Vector3 spillPoint = floorSpill.transform.TransformPoint(new Vector3(-0.17f, -0.42f, 0f));
         var floorInView = camera.WorldToViewportPoint(spillPoint);
         Assert.That(floorInView.z, Is.GreaterThan(0f));
@@ -64,6 +70,7 @@ public class MimicClerkTests
             "A portion of the floor light must be visible even with the case hidden by the shelf.");
         var storeLight = GameObject.Find("Store fill").GetComponent<Light>();
         Assert.That(caseLighting.activeInHierarchy && storeLight.isActiveAndEnabled, Is.True);
+        float steadyStoreIntensity = storeLight.intensity;
         Assert.That(encounter.KnockPlayCount, Is.Zero);
         Assert.That(encounter.ReactionLineVisible, Is.False);
         Assert.That(mimic.gameObject.activeSelf, Is.False);
@@ -79,15 +86,42 @@ public class MimicClerkTests
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
         float faultStartedAt = Time.time;
         Assert.That(encounter.ReactionLineVisible, Is.False, "The knock must come before the excuse.");
-        Assert.That(caseLighting.activeInHierarchy, Is.False, "Case light and floor spill cut out with the sound.");
-        Assert.That(storeLight.isActiveAndEnabled, Is.True);
-        yield return WaitForStage(() => encounter.ReactionLineVisible, "the clerk's excuse");
-        Assert.That(caseLighting.activeInHierarchy, Is.False, "The local outage lasts into the excuse.");
-        Assert.That(mimic.gameObject.activeSelf, Is.False);
-        yield return WaitForStage(() => caseLighting.activeInHierarchy, "the case lighting to recover");
-        Assert.That(Time.time - faultStartedAt, Is.GreaterThanOrEqualTo(3f));
+        float firstDip = 1f;
+        float rebound = 0f;
+        float secondDip = 1f;
+        float elapsed;
+        do
+        {
+            elapsed = Time.time - faultStartedAt;
+            float level = casePointLight.intensity / steadyCaseIntensity;
+            Assert.That(caseLighting.activeInHierarchy, Is.True, "The effect fades instead of toggling the fixture.");
+            Assert.That(level, Is.InRange(0.10f, 1.01f));
+            Assert.That(storeLight.isActiveAndEnabled, Is.True);
+            Assert.That(storeLight.intensity, Is.EqualTo(steadyStoreIntensity));
+            foreach (var surface in caseSurfaces)
+            {
+                surface.GetPropertyBlock(surfaceProperties);
+                float fullAlpha = surface.sharedMaterial.GetColor(surfaceTint).a;
+                Assert.That(surfaceProperties.GetColor(surfaceTint).a, Is.EqualTo(fullAlpha * level).Within(0.001f));
+            }
+
+            if (elapsed <= 0.65f)
+                firstDip = Mathf.Min(firstDip, level);
+            else if (elapsed <= 1.25f)
+                rebound = Mathf.Max(rebound, level);
+            else if (elapsed <= 2.5f)
+                secondDip = Mathf.Min(secondDip, level);
+
+            yield return null;
+        } while (elapsed < knockSource.clip.length);
+
+        Assert.That(firstDip, Is.InRange(0.35f, 0.60f));
+        Assert.That(rebound, Is.GreaterThan(0.75f));
+        Assert.That(secondDip, Is.LessThan(0.25f));
+        Assert.That(casePointLight.intensity, Is.EqualTo(steadyCaseIntensity).Within(0.001f));
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
-        Assert.That(storeLight.isActiveAndEnabled, Is.True);
+        Assert.That(encounter.ReactionLineVisible, Is.True);
+        Assert.That(mimic.gameObject.activeSelf, Is.False);
         yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear behind the shelf");
         Assert.That(encounter.ReactionLineVisible, Is.False);
         var face = mimic.Find("Revealed Face");
