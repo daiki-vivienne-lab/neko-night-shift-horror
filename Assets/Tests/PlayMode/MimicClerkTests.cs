@@ -34,6 +34,7 @@ public class MimicClerkTests
         cat.enabled = false;
 
         var real = GameObject.Find("Clerk at Register").transform;
+        var shelf = GameObject.Find("Entrance shelf back").GetComponent<BoxCollider>();
         var mimic = FindMimic();
         var fridge = GameObject.Find("Prototype refrigerated case");
         Assert.That(fridge, Is.Not.Null);
@@ -89,7 +90,6 @@ public class MimicClerkTests
         Assert.That(storeLight.isActiveAndEnabled, Is.True);
         yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear behind the shelf");
         Assert.That(encounter.ReactionLineVisible, Is.False);
-        var shelf = GameObject.Find("Entrance shelf back").GetComponent<BoxCollider>();
         var face = mimic.Find("Revealed Face");
         var focus = mimic.Find("Clerk Gaze Target");
         var shadow = real.Find("Clerk Contact Shadow").GetComponent<MeshRenderer>();
