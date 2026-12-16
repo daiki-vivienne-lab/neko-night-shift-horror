@@ -23,6 +23,7 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
             {
                 "TitleTransitionTests.StartGameFromTitleActivatesGameScene",
                 "MimicClerkTests.MimicRevealsOnlyWhenCatApproachesAndLooks",
+                "MimicClerkTests.EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView",
                 "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
                 "PatrolClockTests.PatrolHighlightsNextPointAndRestartsAfterResolution",

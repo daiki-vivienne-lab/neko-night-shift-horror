@@ -16,6 +16,7 @@ PART = 20 * FPS
 TESTS = (
     "StartGameFromTitleActivatesGameScene",
     "MimicRevealsOnlyWhenCatApproachesAndLooks",
+    "EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndRestartsAfterResolution",

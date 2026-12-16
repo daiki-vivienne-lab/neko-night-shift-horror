@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -5,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 public class MimicClerkTests
 {
@@ -14,14 +16,7 @@ public class MimicClerkTests
 #if NEKO_TEST_VIDEO
         yield return VideoCapture.Begin(nameof(MimicRevealsOnlyWhenCatApproachesAndLooks));
 #endif
-        yield return SceneManager.LoadSceneAsync("Title", LoadSceneMode.Single);
-        var menu = Object.FindFirstObjectByType<TitleMenu>();
-        Assert.That(menu, Is.Not.Null);
-#if NEKO_TEST_VIDEO
-        yield return new WaitForSeconds(0.5f);
-#endif
-        menu.StartMimicPrototype();
-        yield return null;
+        yield return StartPrototypeFromTitle();
 
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MimicPrototype"));
         Assert.That(Object.FindFirstObjectByType<PatrolClock>(), Is.Null);
@@ -39,7 +34,30 @@ public class MimicClerkTests
         cat.enabled = false;
 
         var real = GameObject.Find("Clerk at Register").transform;
-        var mimic = GameObject.Find("Clerk at Back of Aisle").transform;
+        var mimic = FindMimic();
+        var fridge = GameObject.Find("Prototype refrigerated case");
+        Assert.That(fridge, Is.Not.Null);
+        var knockSource = fridge.GetComponent<AudioSource>();
+        Assert.That(knockSource.spatialBlend, Is.EqualTo(1f));
+        Assert.That(knockSource.playOnAwake, Is.False);
+        Assert.That(encounter.KnockPlayCount, Is.Zero);
+        Assert.That(encounter.ReactionLineVisible, Is.False);
+        Assert.That(mimic.gameObject.activeSelf, Is.False);
+        yield return new WaitForSeconds(1.5f);
+        Assert.That(encounter.OpeningLineVisible, Is.True);
+
+        yield return WaitForStage(() => !encounter.OpeningLineVisible, "the end of the opening line");
+        float quietStartedAt = Time.time;
+        Assert.That(encounter.KnockPlayCount, Is.Zero);
+        Assert.That(encounter.ReactionLineVisible, Is.False);
+        yield return WaitForStage(() => encounter.KnockPlayCount > 0, "the knock");
+        Assert.That(Time.time - quietStartedAt, Is.GreaterThan(2f));
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(encounter.ReactionLineVisible, Is.False, "The knock must come before the excuse.");
+        yield return WaitForStage(() => encounter.ReactionLineVisible, "the clerk's excuse");
+        Assert.That(mimic.gameObject.activeSelf, Is.False);
+        yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear behind the shelf");
+        Assert.That(encounter.ReactionLineVisible, Is.False);
         var shelf = GameObject.Find("Entrance shelf back").GetComponent<BoxCollider>();
         var face = mimic.Find("Revealed Face");
         var focus = mimic.Find("Clerk Gaze Target");
@@ -69,11 +87,6 @@ public class MimicClerkTests
                 Assert.That(BlockingCollider(camera, corner, mimic), Is.SameAs(shelf),
                     $"{part.name} must be hidden by the shelf from the starting eye position.");
         }
-
-        yield return new WaitForSeconds(1.5f);
-        Assert.That(encounter.OpeningLineVisible, Is.True, "The line must stay up long enough to read.");
-        yield return new WaitForSeconds(3f);
-        Assert.That(encounter.OpeningLineVisible, Is.False, "The line must clear without player input.");
 
         Quaternion startingView = camera.transform.rotation;
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -1.35f));
@@ -113,8 +126,88 @@ public class MimicClerkTests
         Assert.That(camera.transform.position, Is.EqualTo(eyePosition));
 #if NEKO_TEST_VIDEO
         VideoCapture.MarkPreview();
-        yield return new WaitForSeconds(2f);
 #endif
+        yield return WaitForStage(() => !mimic.gameObject.activeSelf, "the silent disappearance");
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(mimic.GetComponentsInChildren<AudioSource>(true), Is.Empty);
+        Assert.That(encounter.ReactionLineVisible, Is.False);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(1f);
+#endif
+    }
+
+    [UnityTest]
+    public IEnumerator EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView()
+    {
+#if NEKO_TEST_VIDEO
+        yield return VideoCapture.Begin(nameof(EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView));
+#endif
+        yield return StartPrototypeFromTitle();
+        var encounter = Object.FindFirstObjectByType<MimicClerkEncounter>();
+        var cat = Object.FindFirstObjectByType<CatController>();
+        var view = Camera.main.transform;
+        var mimic = FindMimic();
+        var focus = mimic.Find("Clerk Gaze Target");
+        Assert.That(encounter.OpeningLineVisible, Is.True);
+        Assert.That(cat.isActiveAndEnabled, Is.True);
+        cat.enabled = false;
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 0.2f));
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.25f, 0f, 4.8f));
+        Vector3 direction = Vector3.ProjectOnPlane(focus.position - cat.transform.position, Vector3.up);
+        Assert.That(direction.magnitude, Is.LessThan(2f));
+        view.LookAt(focus);
+        Quaternion gaze = view.rotation;
+        yield return WaitForStage(() => encounter.ReactionLineVisible, "the clerk's excuse");
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(mimic.gameObject.activeSelf, Is.False);
+        Assert.That(encounter.RevealStarted, Is.False);
+        yield return WaitForStage(() => !encounter.ReactionLineVisible, "the end of the excuse");
+        yield return new WaitForSeconds(0.4f);
+        Assert.That(mimic.gameObject.activeSelf, Is.False, "The clerk's spot is still in view.");
+        Assert.That(Quaternion.Angle(view.rotation, gaze), Is.LessThan(0.01f));
+
+        view.LookAt(view.position - direction);
+        yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear out of view");
+        Assert.That(encounter.RevealStarted, Is.False);
+        view.LookAt(focus);
+        yield return WaitForStage(() => mimic.Find("Revealed Face").gameObject.activeInHierarchy,
+            "the face to be revealed after looking back");
+#if NEKO_TEST_VIDEO
+        VideoCapture.MarkPreview();
+#endif
+        yield return WaitForStage(() => !mimic.gameObject.activeSelf, "the silent disappearance");
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(1f);
+#endif
+    }
+
+    private static IEnumerator StartPrototypeFromTitle()
+    {
+        yield return SceneManager.LoadSceneAsync("Title", LoadSceneMode.Single);
+        var menu = Object.FindFirstObjectByType<TitleMenu>();
+        Assert.That(menu, Is.Not.Null);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.5f);
+#endif
+        menu.StartMimicPrototype();
+        yield return null;
+    }
+
+    private static Transform FindMimic()
+    {
+        var root = Array.Find(SceneManager.GetActiveScene().GetRootGameObjects(),
+            candidate => candidate.name == "Clerk at Back of Aisle");
+        Assert.That(root, Is.Not.Null);
+        return root.transform;
+    }
+
+    private static IEnumerator WaitForStage(Func<bool> condition, string stage)
+    {
+        float deadline = Time.time + 9f;
+        while (!condition() && Time.time < deadline)
+            yield return null;
+        Assert.That(condition(), Is.True, $"Timed out waiting for {stage}.");
     }
 
     private static void AssertClerkVisible(Camera camera, Transform clerk)
