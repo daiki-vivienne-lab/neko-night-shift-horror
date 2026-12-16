@@ -151,7 +151,7 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
         audio.maxDistance = far;
     }
 
-    internal static AudioClip MakeStartCue()
+    private static AudioClip MakeStartCue()
     {
         const int rate = 24000;
         const float duration = 0.36f;

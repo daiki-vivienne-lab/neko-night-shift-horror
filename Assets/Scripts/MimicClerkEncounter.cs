@@ -11,11 +11,14 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     [SerializeField] private Texture2D openingLine;
     [SerializeField] private Texture2D reactionLine;
     [SerializeField] private Transform refrigeratedCase;
+    [SerializeField] private GameObject caseLighting;
+    [SerializeField] private AudioClip caseFault;
     [SerializeField, Min(0.1f)] private float quietSeconds = 2.5f;
     [SerializeField, Min(0.1f)] private float reactionSeconds = 5f;
     [SerializeField, Min(0.1f)] private float faceHoldSeconds = 1.2f;
 
     private const float OpeningLineSeconds = 4f;
+    private const float ReactionDelay = 0.55f;
     private const float RevealDistance = 2f;
     private const float LookDot = 0.94f;
     private const float TurnSeconds = 0.55f;
@@ -25,7 +28,7 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private readonly Plane[] discoveryFrustum = new Plane[6];
     private Camera playerCamera;
     private AudioSource knockSource;
-    private AudioClip knockClip;
+    private float restoreCaseLightAt;
     private Bounds mimicBounds;
     private Beat beat;
     private float nextBeatAt;
@@ -46,16 +49,16 @@ public sealed class MimicClerkEncounter : MonoBehaviour
             mimicBounds.Encapsulate(part.bounds);
         mimic.gameObject.SetActive(false);
 
-        knockSource = refrigeratedCase.gameObject.AddComponent<AudioSource>();
-        FridgeSoundAnomaly.ConfigureSpatialAudio(knockSource, 3.5f, 16f);
-        knockSource.volume = 0.85f;
+        var caseEmitter = new GameObject("Case fault emitter");
+        caseEmitter.transform.SetParent(refrigeratedCase, false);
+        caseEmitter.transform.localPosition = new Vector3(0.39f, 0.05f, -0.40f);
+        knockSource = caseEmitter.AddComponent<AudioSource>();
+        FridgeSoundAnomaly.ConfigureSpatialAudio(knockSource, 6f, 23f);
+        knockSource.clip = caseFault;
+        knockSource.dopplerLevel = 0f;
+        knockSource.spread = 0f;
+        knockSource.volume = 0.95f;
         AdvanceTo(Beat.OpeningLine, OpeningLineSeconds);
-    }
-
-    private void OnDestroy()
-    {
-        if (knockClip != null)
-            Destroy(knockClip);
     }
 
     private void OnGUI()
@@ -78,6 +81,9 @@ public sealed class MimicClerkEncounter : MonoBehaviour
             SceneManager.LoadScene("Title");
             return;
         }
+
+        if (!caseLighting.activeSelf && Time.time >= restoreCaseLightAt)
+            caseLighting.SetActive(true);
 
         if (beat != Beat.Discovery)
         {
@@ -124,10 +130,11 @@ public sealed class MimicClerkEncounter : MonoBehaviour
                 AdvanceTo(Beat.Quiet, quietSeconds);
                 break;
             case Beat.Quiet:
-                knockClip = FridgeSoundAnomaly.MakeStartCue();
-                knockSource.PlayOneShot(knockClip);
+                knockSource.Play();
                 KnockPlayCount++;
-                AdvanceTo(Beat.Knock, knockClip.length);
+                restoreCaseLightAt = Time.time + caseFault.length;
+                caseLighting.SetActive(false);
+                AdvanceTo(Beat.Knock, ReactionDelay);
                 break;
             case Beat.Knock:
                 AdvanceTo(Beat.ReactionLine, reactionSeconds);

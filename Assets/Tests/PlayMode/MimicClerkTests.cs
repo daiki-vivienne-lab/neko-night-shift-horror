@@ -37,9 +37,32 @@ public class MimicClerkTests
         var mimic = FindMimic();
         var fridge = GameObject.Find("Prototype refrigerated case");
         Assert.That(fridge, Is.Not.Null);
-        var knockSource = fridge.GetComponent<AudioSource>();
+        var knockSource = fridge.GetComponentInChildren<AudioSource>();
+        Assert.That(knockSource, Is.Not.Null);
         Assert.That(knockSource.spatialBlend, Is.EqualTo(1f));
         Assert.That(knockSource.playOnAwake, Is.False);
+        Assert.That(knockSource.loop, Is.False);
+        Assert.That(knockSource.rolloffMode, Is.EqualTo(AudioRolloffMode.Linear));
+        Assert.That(knockSource.clip.channels, Is.EqualTo(1));
+        Assert.That(knockSource.clip.length, Is.InRange(3f, 3.5f));
+        float spawnDistance = Vector3.Distance(camera.transform.position, knockSource.transform.position);
+        float spawnGain = knockSource.volume * (1f - Mathf.InverseLerp(
+            knockSource.minDistance, knockSource.maxDistance, spawnDistance));
+        Assert.That(spawnGain, Is.GreaterThan(0.6f), "The cue should retain level at the starting ear position.");
+        var caseLighting = GameObject.Find("Prototype case lighting");
+        Assert.That(caseLighting, Is.Not.Null);
+        var floorSpill = caseLighting.transform.Find("Case light on aisle floor").GetComponent<Renderer>();
+        Vector3 spillPoint = floorSpill.transform.TransformPoint(new Vector3(-0.17f, -0.42f, 0f));
+        var floorInView = camera.WorldToViewportPoint(spillPoint);
+        Assert.That(floorInView.z, Is.GreaterThan(0f));
+        Assert.That(floorInView.x, Is.InRange(0f, 1f));
+        Assert.That(floorInView.y, Is.InRange(0f, 1f));
+        Physics.SyncTransforms();
+        Assert.That(BlockingCollider(camera, fridge.transform.position, fridge.transform), Is.SameAs(shelf));
+        Assert.That(BlockingCollider(camera, spillPoint, caseLighting.transform), Is.Null,
+            "A portion of the floor light must be visible even with the case hidden by the shelf.");
+        var storeLight = GameObject.Find("Store fill").GetComponent<Light>();
+        Assert.That(caseLighting.activeInHierarchy && storeLight.isActiveAndEnabled, Is.True);
         Assert.That(encounter.KnockPlayCount, Is.Zero);
         Assert.That(encounter.ReactionLineVisible, Is.False);
         Assert.That(mimic.gameObject.activeSelf, Is.False);
@@ -53,9 +76,17 @@ public class MimicClerkTests
         yield return WaitForStage(() => encounter.KnockPlayCount > 0, "the knock");
         Assert.That(Time.time - quietStartedAt, Is.GreaterThan(2f));
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        float faultStartedAt = Time.time;
         Assert.That(encounter.ReactionLineVisible, Is.False, "The knock must come before the excuse.");
+        Assert.That(caseLighting.activeInHierarchy, Is.False, "Case light and floor spill cut out with the sound.");
+        Assert.That(storeLight.isActiveAndEnabled, Is.True);
         yield return WaitForStage(() => encounter.ReactionLineVisible, "the clerk's excuse");
+        Assert.That(caseLighting.activeInHierarchy, Is.False, "The local outage lasts into the excuse.");
         Assert.That(mimic.gameObject.activeSelf, Is.False);
+        yield return WaitForStage(() => caseLighting.activeInHierarchy, "the case lighting to recover");
+        Assert.That(Time.time - faultStartedAt, Is.GreaterThanOrEqualTo(3f));
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(storeLight.isActiveAndEnabled, Is.True);
         yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear behind the shelf");
         Assert.That(encounter.ReactionLineVisible, Is.False);
         var shelf = GameObject.Find("Entrance shelf back").GetComponent<BoxCollider>();
@@ -130,6 +161,7 @@ public class MimicClerkTests
         yield return WaitForStage(() => !mimic.gameObject.activeSelf, "the silent disappearance");
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
         Assert.That(mimic.GetComponentsInChildren<AudioSource>(true), Is.Empty);
+        Assert.That(caseLighting.activeInHierarchy, Is.True);
         Assert.That(encounter.ReactionLineVisible, Is.False);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1f);
