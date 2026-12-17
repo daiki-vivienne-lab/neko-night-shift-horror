@@ -86,18 +86,23 @@ public class MimicClerkTests
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
         float faultStartedAt = Time.time;
         Assert.That(encounter.ReactionLineVisible, Is.False, "The knock must come before the excuse.");
-        float firstDip = 1f;
-        float firstRebound = 0f;
-        float secondDip = 1f;
-        float secondRebound = 0f;
-        float brownout = 1f;
+        var lightTransitions = new List<float>();
+        bool previouslyPowered = true;
+        bool sawReaction = false;
         float elapsed;
         do
         {
             elapsed = Time.time - faultStartedAt;
             float level = casePointLight.intensity / steadyCaseIntensity;
-            Assert.That(caseLighting.activeInHierarchy, Is.True, "The effect fades instead of toggling the fixture.");
-            Assert.That(level, Is.InRange(0.07f, 1.01f));
+            bool powered = level > 0.5f;
+            Assert.That(level, Is.EqualTo(powered ? 1f : 0.02f).Within(0.001f), "The case light must switch without fading.");
+            if (powered != previouslyPowered)
+            {
+                lightTransitions.Add(elapsed);
+                previouslyPowered = powered;
+            }
+
+            Assert.That(caseLighting.activeInHierarchy, Is.True);
             Assert.That(storeLight.isActiveAndEnabled, Is.True);
             Assert.That(storeLight.intensity, Is.EqualTo(steadyStoreIntensity));
             foreach (var surface in caseSurfaces)
@@ -107,31 +112,26 @@ public class MimicClerkTests
                 Assert.That(surfaceProperties.GetColor(surfaceTint).a, Is.EqualTo(fullAlpha * level).Within(0.001f));
             }
 
-            if (elapsed <= 0.32f)
-                firstDip = Mathf.Min(firstDip, level);
-            else if (elapsed <= 0.52f)
-                firstRebound = Mathf.Max(firstRebound, level);
-            else if (elapsed <= 0.78f)
-                secondDip = Mathf.Min(secondDip, level);
-            else if (elapsed <= 1.08f)
-                secondRebound = Mathf.Max(secondRebound, level);
-            else if (elapsed <= 1.50f)
-                brownout = Mathf.Min(brownout, level);
-            else if (elapsed >= 2f)
-                Assert.That(level, Is.EqualTo(1f).Within(0.001f), "The light should recover before the sound ends.");
-
+            if (encounter.ReactionLineVisible)
+            {
+                sawReaction = true;
+                Assert.That(mimic.gameObject.activeSelf, Is.False);
+            }
             yield return null;
-        } while (elapsed < knockSource.clip.length);
+        } while (elapsed < 5.40f);
 
-        Assert.That(firstDip, Is.InRange(0.50f, 0.65f));
-        Assert.That(firstRebound, Is.GreaterThan(0.85f));
-        Assert.That(secondDip, Is.InRange(0.30f, 0.46f));
-        Assert.That(secondRebound, Is.GreaterThan(0.80f));
-        Assert.That(brownout, Is.InRange(0.07f, 0.16f));
+        Assert.That(lightTransitions, Has.Count.EqualTo(6), "Two brief interruptions and one long outage must each switch off and on.");
+        for (int edge = 3; edge < lightTransitions.Count; edge++)
+            Assert.That(lightTransitions[edge] - lightTransitions[edge - 3], Is.GreaterThan(1f));
+        Assert.That(lightTransitions[0], Is.InRange(0f, 0.24f));
+        Assert.That(lightTransitions[1] - lightTransitions[0], Is.InRange(0.10f, 0.29f));
+        Assert.That(lightTransitions[3] - lightTransitions[2], Is.InRange(0.19f, 0.39f));
+        Assert.That(lightTransitions[3] - lightTransitions[0], Is.InRange(1f, 1.4f));
+        Assert.That(lightTransitions[4] - lightTransitions[3], Is.InRange(2.05f, 2.35f));
+        Assert.That(lightTransitions[5] - lightTransitions[4], Is.InRange(1.55f, 1.85f));
         Assert.That(casePointLight.intensity, Is.EqualTo(steadyCaseIntensity).Within(0.001f));
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
-        Assert.That(encounter.ReactionLineVisible, Is.True);
-        Assert.That(mimic.gameObject.activeSelf, Is.False);
+        Assert.That(sawReaction, Is.True);
         yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear behind the shelf");
         Assert.That(encounter.ReactionLineVisible, Is.False);
         var face = mimic.Find("Revealed Face");

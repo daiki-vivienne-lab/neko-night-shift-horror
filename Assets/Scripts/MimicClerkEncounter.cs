@@ -24,23 +24,14 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private const float TurnSeconds = 0.55f;
 
     private static readonly int SurfaceTint = Shader.PropertyToID("_Color");
-    // Seconds after the knock: two brief interruptions, then a deeper brownout and recovery.
-    private const float CaseLightRecoverySeconds = 1.85f;
-    private static readonly AnimationCurve CaseLightCurve = new AnimationCurve(
-        new Keyframe(0f, 1f),
-        new Keyframe(0.10f, 1f),
-        new Keyframe(0.16f, 0.54f),
-        new Keyframe(0.28f, 0.54f),
-        new Keyframe(0.38f, 0.96f),
-        new Keyframe(0.51f, 0.96f),
-        new Keyframe(0.58f, 0.35f),
-        new Keyframe(0.72f, 0.35f),
-        new Keyframe(0.84f, 0.90f),
-        new Keyframe(1.04f, 0.90f),
-        new Keyframe(1.17f, 0.08f),
-        new Keyframe(1.40f, 0.08f),
-        new Keyframe(1.54f, 0.62f),
-        new Keyframe(CaseLightRecoverySeconds, 1f));
+    // Seconds after the knock. Space the two short outages so no second contains four edges.
+    private const float FirstBlinkStart = 0.10f;
+    private const float FirstBlinkEnd = 0.28f;
+    private const float SecondBlinkStart = 1.01f;
+    private const float SecondBlinkEnd = 1.29f;
+    private const float BlackoutStart = 3.49f;
+    private const float BlackoutEnd = 5.19f;
+    private const float UnpoweredCaseLight = 0.02f;
 
     private enum Beat { OpeningLine, Quiet, Knock, ReactionLine, WaitingForDiscovery, Discovery }
 
@@ -190,8 +181,11 @@ public sealed class MimicClerkEncounter : MonoBehaviour
             return;
 
         float elapsed = Time.time - caseFlickerStartedAt;
-        SetCaseLightLevel(CaseLightCurve.Evaluate(Mathf.Min(elapsed, CaseLightRecoverySeconds)));
-        if (elapsed >= CaseLightRecoverySeconds)
+        bool unpowered = (elapsed >= FirstBlinkStart && elapsed < FirstBlinkEnd) ||
+                         (elapsed >= SecondBlinkStart && elapsed < SecondBlinkEnd) ||
+                         (elapsed >= BlackoutStart && elapsed < BlackoutEnd);
+        SetCaseLightLevel(unpowered ? UnpoweredCaseLight : 1f);
+        if (elapsed >= BlackoutEnd)
             caseFlickerStartedAt = -1f;
     }
 
