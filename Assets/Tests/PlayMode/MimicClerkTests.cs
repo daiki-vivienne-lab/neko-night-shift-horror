@@ -59,7 +59,17 @@ public class MimicClerkTests
         int surfaceTint = Shader.PropertyToID("_Color");
         var surfaceProperties = new MaterialPropertyBlock();
         var caseSurfaces = new[] { floorSpill, caseStrip };
-        Vector3 spillPoint = floorSpill.transform.TransformPoint(new Vector3(-0.17f, -0.42f, 0f));
+        Vector3 spillPoint = floorSpill.transform.TransformPoint(new Vector3(-0.24f, -0.19f, 0f));
+        var nearbyShelf = Array.Find(Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None),
+            renderer => renderer.name == "Shelf Back" && renderer.bounds.center.x > 0f);
+        Assert.That(nearbyShelf, Is.Not.Null);
+        Vector3 lightPosition = casePointLight.transform.position;
+        Assert.That(Vector3.Distance(lightPosition, nearbyShelf.bounds.ClosestPoint(lightPosition)),
+            Is.LessThan(casePointLight.range), "The case should illuminate the adjacent shelf.");
+        Assert.That(Vector3.Distance(lightPosition, real.position), Is.GreaterThan(casePointLight.range));
+        Assert.That(Vector3.Distance(lightPosition, shelf.bounds.ClosestPoint(lightPosition)),
+            Is.GreaterThan(casePointLight.range), "The reach should stop before the entrance shelf.");
+        Assert.That(floorSpill.bounds.min.z, Is.GreaterThan(3.5f), "The floor spill should stay at the case end of the aisle.");
         var floorInView = camera.WorldToViewportPoint(spillPoint);
         Assert.That(floorInView.z, Is.GreaterThan(0f));
         Assert.That(floorInView.x, Is.InRange(0f, 1f));
@@ -68,9 +78,10 @@ public class MimicClerkTests
         Assert.That(BlockingCollider(camera, fridge.transform.position, fridge.transform), Is.SameAs(shelf));
         Assert.That(BlockingCollider(camera, spillPoint, caseLighting.transform), Is.Null,
             "A portion of the floor light must be visible even with the case hidden by the shelf.");
-        var storeLight = GameObject.Find("Store fill").GetComponent<Light>();
-        Assert.That(caseLighting.activeInHierarchy && storeLight.isActiveAndEnabled, Is.True);
-        float steadyStoreIntensity = storeLight.intensity;
+        var otherLights = Array.FindAll(Object.FindObjectsByType<Light>(FindObjectsSortMode.None),
+            light => light != casePointLight);
+        var steadyIntensities = Array.ConvertAll(otherLights, light => light.intensity);
+        Assert.That(otherLights, Has.Length.EqualTo(3));
         Assert.That(encounter.KnockPlayCount, Is.Zero);
         Assert.That(encounter.ReactionLineVisible, Is.False);
         Assert.That(mimic.gameObject.activeSelf, Is.False);
@@ -103,8 +114,11 @@ public class MimicClerkTests
             }
 
             Assert.That(caseLighting.activeInHierarchy, Is.True);
-            Assert.That(storeLight.isActiveAndEnabled, Is.True);
-            Assert.That(storeLight.intensity, Is.EqualTo(steadyStoreIntensity));
+            for (int i = 0; i < otherLights.Length; i++)
+            {
+                Assert.That(otherLights[i].isActiveAndEnabled, Is.True);
+                Assert.That(otherLights[i].intensity, Is.EqualTo(steadyIntensities[i]));
+            }
             foreach (var surface in caseSurfaces)
             {
                 surface.GetPropertyBlock(surfaceProperties);
