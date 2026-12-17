@@ -118,17 +118,26 @@ public class MimicClerkTests
                 Assert.That(mimic.gameObject.activeSelf, Is.False);
             }
             yield return null;
-        } while (elapsed < 5.40f);
+        } while (elapsed < 5.90f);
 
-        Assert.That(lightTransitions, Has.Count.EqualTo(6), "Two brief interruptions and one long outage must each switch off and on.");
-        for (int edge = 3; edge < lightTransitions.Count; edge++)
-            Assert.That(lightTransitions[edge] - lightTransitions[edge - 3], Is.GreaterThan(1f));
+        Assert.That(lightTransitions, Has.Count.EqualTo(10), "Four brief interruptions and one long outage must each switch off and on.");
+        for (int fourthStart = 6; fourthStart < lightTransitions.Count; fourthStart += 2)
+        {
+            Assert.That(lightTransitions[fourthStart] - lightTransitions[fourthStart - 6],
+                Is.GreaterThan(1f), "No one-second window may contain four outage starts.");
+        }
+
+        float[] burstIntervals = { 0.18f, 0.28f, 0.26f, 0.21f, 0.24f, 0.29f, 0.22f };
+        for (int i = 0; i < burstIntervals.Length; i++)
+        {
+            Assert.That(lightTransitions[i + 1] - lightTransitions[i],
+                Is.EqualTo(burstIntervals[i]).Within(0.10f), $"Burst interval {i + 1}.");
+        }
+
         Assert.That(lightTransitions[0], Is.InRange(0f, 0.24f));
-        Assert.That(lightTransitions[1] - lightTransitions[0], Is.InRange(0.10f, 0.29f));
-        Assert.That(lightTransitions[3] - lightTransitions[2], Is.InRange(0.19f, 0.39f));
-        Assert.That(lightTransitions[3] - lightTransitions[0], Is.InRange(1f, 1.4f));
-        Assert.That(lightTransitions[4] - lightTransitions[3], Is.InRange(2.05f, 2.35f));
-        Assert.That(lightTransitions[5] - lightTransitions[4], Is.InRange(1.55f, 1.85f));
+        Assert.That(lightTransitions[7] - lightTransitions[0], Is.InRange(1.58f, 1.78f));
+        Assert.That(lightTransitions[8] - lightTransitions[7], Is.InRange(2.05f, 2.35f));
+        Assert.That(lightTransitions[9] - lightTransitions[8], Is.InRange(1.55f, 1.85f));
         Assert.That(casePointLight.intensity, Is.EqualTo(steadyCaseIntensity).Within(0.001f));
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
         Assert.That(sawReaction, Is.True);

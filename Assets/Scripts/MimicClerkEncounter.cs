@@ -24,13 +24,17 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private const float TurnSeconds = 0.55f;
 
     private static readonly int SurfaceTint = Shader.PropertyToID("_Color");
-    // Seconds after the knock. Space the two short outages so no second contains four edges.
+    // Seconds after the knock. The first and fourth short outages start more than one second apart.
     private const float FirstBlinkStart = 0.10f;
     private const float FirstBlinkEnd = 0.28f;
-    private const float SecondBlinkStart = 1.01f;
-    private const float SecondBlinkEnd = 1.29f;
-    private const float BlackoutStart = 3.49f;
-    private const float BlackoutEnd = 5.19f;
+    private const float SecondBlinkStart = 0.56f;
+    private const float SecondBlinkEnd = 0.82f;
+    private const float ThirdBlinkStart = 1.03f;
+    private const float ThirdBlinkEnd = 1.27f;
+    private const float FourthBlinkStart = 1.56f;
+    private const float FourthBlinkEnd = 1.78f;
+    private const float BlackoutStart = 3.98f;
+    private const float BlackoutEnd = 5.68f;
     private const float UnpoweredCaseLight = 0.02f;
 
     private enum Beat { OpeningLine, Quiet, Knock, ReactionLine, WaitingForDiscovery, Discovery }
@@ -183,6 +187,8 @@ public sealed class MimicClerkEncounter : MonoBehaviour
         float elapsed = Time.time - caseFlickerStartedAt;
         bool unpowered = (elapsed >= FirstBlinkStart && elapsed < FirstBlinkEnd) ||
                          (elapsed >= SecondBlinkStart && elapsed < SecondBlinkEnd) ||
+                         (elapsed >= ThirdBlinkStart && elapsed < ThirdBlinkEnd) ||
+                         (elapsed >= FourthBlinkStart && elapsed < FourthBlinkEnd) ||
                          (elapsed >= BlackoutStart && elapsed < BlackoutEnd);
         SetCaseLightLevel(unpowered ? UnpoweredCaseLight : 1f);
         if (elapsed >= BlackoutEnd)
