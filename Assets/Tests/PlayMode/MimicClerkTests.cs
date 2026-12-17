@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -5,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 public class MimicClerkTests
 {
@@ -14,14 +16,7 @@ public class MimicClerkTests
 #if NEKO_TEST_VIDEO
         yield return VideoCapture.Begin(nameof(MimicRevealsOnlyWhenCatApproachesAndLooks));
 #endif
-        yield return SceneManager.LoadSceneAsync("Title", LoadSceneMode.Single);
-        var menu = Object.FindFirstObjectByType<TitleMenu>();
-        Assert.That(menu, Is.Not.Null);
-#if NEKO_TEST_VIDEO
-        yield return new WaitForSeconds(0.5f);
-#endif
-        menu.StartMimicPrototype();
-        yield return null;
+        yield return StartPrototypeFromTitle();
 
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MimicPrototype"));
         Assert.That(Object.FindFirstObjectByType<PatrolClock>(), Is.Null);
@@ -39,8 +34,140 @@ public class MimicClerkTests
         cat.enabled = false;
 
         var real = GameObject.Find("Clerk at Register").transform;
-        var mimic = GameObject.Find("Clerk at Back of Aisle").transform;
         var shelf = GameObject.Find("Entrance shelf back").GetComponent<BoxCollider>();
+        var mimic = FindMimic();
+        var fridge = GameObject.Find("Prototype refrigerated case");
+        Assert.That(fridge, Is.Not.Null);
+        var knockSource = fridge.GetComponentInChildren<AudioSource>();
+        Assert.That(knockSource, Is.Not.Null);
+        Assert.That(knockSource.spatialBlend, Is.EqualTo(1f));
+        Assert.That(knockSource.playOnAwake, Is.False);
+        Assert.That(knockSource.loop, Is.False);
+        Assert.That(knockSource.rolloffMode, Is.EqualTo(AudioRolloffMode.Linear));
+        Assert.That(knockSource.clip.channels, Is.EqualTo(1));
+        Assert.That(knockSource.clip.length, Is.InRange(3f, 3.5f));
+        float spawnDistance = Vector3.Distance(camera.transform.position, knockSource.transform.position);
+        float spawnGain = knockSource.volume * (1f - Mathf.InverseLerp(
+            knockSource.minDistance, knockSource.maxDistance, spawnDistance));
+        Assert.That(spawnGain, Is.GreaterThan(0.6f), "The cue should retain level at the starting ear position.");
+        var caseLighting = GameObject.Find("Prototype case lighting");
+        Assert.That(caseLighting, Is.Not.Null);
+        var floorSpill = caseLighting.transform.Find("Case light on aisle floor").GetComponent<Renderer>();
+        var caseStrip = caseLighting.transform.Find("White case strip").GetComponent<Renderer>();
+        var casePointLight = caseLighting.transform.Find("Refrigerated case point light").GetComponent<Light>();
+        var aisleLight = caseLighting.transform.Find("Aisle fluorescent").GetComponent<Light>();
+        var aisleDiffuser = caseLighting.transform.Find("Aisle fluorescent diffuser").GetComponent<Renderer>();
+        float steadyCaseIntensity = casePointLight.intensity;
+        float steadyAisleIntensity = aisleLight.intensity;
+        int surfaceTint = Shader.PropertyToID("_Color");
+        var surfaceProperties = new MaterialPropertyBlock();
+        var caseSurfaces = new[] { floorSpill, caseStrip, aisleDiffuser };
+        Vector3 spillPoint = floorSpill.transform.TransformPoint(new Vector3(-0.24f, -0.19f, 0f));
+        var nearbyShelf = Array.Find(Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None),
+            renderer => renderer.name == "Shelf Back" && renderer.bounds.center.x > 0f);
+        Assert.That(nearbyShelf, Is.Not.Null);
+        Vector3 lightPosition = casePointLight.transform.position;
+        Assert.That(Vector3.Distance(lightPosition, nearbyShelf.bounds.ClosestPoint(lightPosition)),
+            Is.LessThan(casePointLight.range), "The case should illuminate the adjacent shelf.");
+        Assert.That(Vector3.Distance(lightPosition, real.position), Is.GreaterThan(casePointLight.range));
+        Assert.That(Vector3.Distance(lightPosition, shelf.bounds.ClosestPoint(lightPosition)),
+            Is.GreaterThan(casePointLight.range), "The reach should stop before the entrance shelf.");
+        Assert.That(floorSpill.bounds.min.z, Is.GreaterThan(3.5f), "The floor spill should stay at the case end of the aisle.");
+        var floorInView = camera.WorldToViewportPoint(spillPoint);
+        Assert.That(floorInView.z, Is.GreaterThan(0f));
+        Assert.That(floorInView.x, Is.InRange(0f, 1f));
+        Assert.That(floorInView.y, Is.InRange(0f, 1f));
+        Physics.SyncTransforms();
+        Assert.That(BlockingCollider(camera, fridge.transform.position, fridge.transform), Is.SameAs(shelf));
+        Assert.That(BlockingCollider(camera, spillPoint, caseLighting.transform), Is.Null,
+            "A portion of the floor light must be visible even with the case hidden by the shelf.");
+        Assert.That(aisleLight.type, Is.EqualTo(LightType.Spot));
+        Assert.That(Vector3.Dot(aisleLight.transform.forward, Vector3.down), Is.GreaterThan(0.99f));
+        float coneFloorRadius = aisleLight.transform.position.y *
+            Mathf.Tan(aisleLight.spotAngle * 0.5f * Mathf.Deg2Rad);
+        Assert.That(coneFloorRadius, Is.InRange(0.5f, 0.9f));
+        Assert.That(aisleLight.range, Is.GreaterThan(aisleLight.transform.position.y));
+        Assert.That(Vector3.Distance(aisleLight.transform.position, real.position), Is.GreaterThan(aisleLight.range));
+        var otherLights = Array.FindAll(Object.FindObjectsByType<Light>(FindObjectsSortMode.None),
+            light => light != casePointLight && light != aisleLight);
+        var steadyIntensities = Array.ConvertAll(otherLights, light => light.intensity);
+        Assert.That(otherLights, Has.Length.EqualTo(2));
+        Assert.That(encounter.KnockPlayCount, Is.Zero);
+        Assert.That(encounter.ReactionLineVisible, Is.False);
+        Assert.That(mimic.gameObject.activeSelf, Is.False);
+        yield return new WaitForSeconds(1.5f);
+        Assert.That(encounter.OpeningLineVisible, Is.True);
+
+        yield return WaitForStage(() => !encounter.OpeningLineVisible, "the end of the opening line");
+        float quietStartedAt = Time.time;
+        Assert.That(encounter.KnockPlayCount, Is.Zero);
+        Assert.That(encounter.ReactionLineVisible, Is.False);
+        yield return WaitForStage(() => encounter.KnockPlayCount > 0, "the knock");
+        Assert.That(Time.time - quietStartedAt, Is.GreaterThan(2f));
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        float faultStartedAt = Time.time;
+        Assert.That(encounter.ReactionLineVisible, Is.False, "The knock must come before the excuse.");
+        var lightTransitions = new List<float>();
+        bool previouslyPowered = true;
+        bool sawReaction = false;
+        float elapsed;
+        do
+        {
+            elapsed = Time.time - faultStartedAt;
+            float level = casePointLight.intensity / steadyCaseIntensity;
+            bool powered = level > 0.5f;
+            Assert.That(level, Is.EqualTo(powered ? 1f : 0.02f).Within(0.001f), "The case light must switch without fading.");
+            if (powered != previouslyPowered)
+            {
+                lightTransitions.Add(elapsed);
+                previouslyPowered = powered;
+            }
+
+            Assert.That(caseLighting.activeInHierarchy, Is.True);
+            Assert.That(aisleLight.intensity, Is.EqualTo(steadyAisleIntensity * level).Within(0.001f));
+            for (int i = 0; i < otherLights.Length; i++)
+            {
+                Assert.That(otherLights[i].isActiveAndEnabled, Is.True);
+                Assert.That(otherLights[i].intensity, Is.EqualTo(steadyIntensities[i]));
+            }
+            foreach (var surface in caseSurfaces)
+            {
+                surface.GetPropertyBlock(surfaceProperties);
+                float fullAlpha = surface.sharedMaterial.GetColor(surfaceTint).a;
+                Assert.That(surfaceProperties.GetColor(surfaceTint).a, Is.EqualTo(fullAlpha * level).Within(0.001f));
+            }
+
+            if (encounter.ReactionLineVisible)
+            {
+                sawReaction = true;
+                Assert.That(mimic.gameObject.activeSelf, Is.False);
+            }
+            yield return null;
+        } while (elapsed < 5.90f);
+
+        Assert.That(lightTransitions, Has.Count.EqualTo(10), "Four brief interruptions and one long outage must each switch off and on.");
+        for (int fourthStart = 6; fourthStart < lightTransitions.Count; fourthStart += 2)
+        {
+            Assert.That(lightTransitions[fourthStart] - lightTransitions[fourthStart - 6],
+                Is.GreaterThan(1f), "No one-second window may contain four outage starts.");
+        }
+
+        float[] burstIntervals = { 0.18f, 0.28f, 0.26f, 0.21f, 0.24f, 0.29f, 0.22f };
+        for (int i = 0; i < burstIntervals.Length; i++)
+        {
+            Assert.That(lightTransitions[i + 1] - lightTransitions[i],
+                Is.EqualTo(burstIntervals[i]).Within(0.10f), $"Burst interval {i + 1}.");
+        }
+
+        Assert.That(lightTransitions[0], Is.InRange(0f, 0.24f));
+        Assert.That(lightTransitions[7] - lightTransitions[0], Is.InRange(1.58f, 1.78f));
+        Assert.That(lightTransitions[8] - lightTransitions[7], Is.InRange(2.05f, 2.35f));
+        Assert.That(lightTransitions[9] - lightTransitions[8], Is.InRange(1.55f, 1.85f));
+        Assert.That(casePointLight.intensity, Is.EqualTo(steadyCaseIntensity).Within(0.001f));
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(sawReaction, Is.True);
+        yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear behind the shelf");
+        Assert.That(encounter.ReactionLineVisible, Is.False);
         var face = mimic.Find("Revealed Face");
         var focus = mimic.Find("Clerk Gaze Target");
         var shadow = real.Find("Clerk Contact Shadow").GetComponent<MeshRenderer>();
@@ -69,11 +196,6 @@ public class MimicClerkTests
                 Assert.That(BlockingCollider(camera, corner, mimic), Is.SameAs(shelf),
                     $"{part.name} must be hidden by the shelf from the starting eye position.");
         }
-
-        yield return new WaitForSeconds(1.5f);
-        Assert.That(encounter.OpeningLineVisible, Is.True, "The line must stay up long enough to read.");
-        yield return new WaitForSeconds(3f);
-        Assert.That(encounter.OpeningLineVisible, Is.False, "The line must clear without player input.");
 
         Quaternion startingView = camera.transform.rotation;
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, -1.35f));
@@ -113,8 +235,98 @@ public class MimicClerkTests
         Assert.That(camera.transform.position, Is.EqualTo(eyePosition));
 #if NEKO_TEST_VIDEO
         VideoCapture.MarkPreview();
-        yield return new WaitForSeconds(2f);
 #endif
+        yield return WaitForStage(() => !mimic.gameObject.activeSelf, "the silent disappearance");
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(mimic.GetComponentsInChildren<AudioSource>(true), Is.Empty);
+        Assert.That(caseLighting.activeInHierarchy, Is.True);
+        Assert.That(encounter.ReactionLineVisible, Is.False);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(1f);
+#endif
+    }
+
+    [UnityTest]
+    public IEnumerator EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView()
+    {
+#if NEKO_TEST_VIDEO
+        yield return VideoCapture.Begin(nameof(EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView));
+#endif
+        yield return StartPrototypeFromTitle();
+        var encounter = Object.FindFirstObjectByType<MimicClerkEncounter>();
+        var cat = Object.FindFirstObjectByType<CatController>();
+        var view = Camera.main.transform;
+        var mimic = FindMimic();
+        var focus = mimic.Find("Clerk Gaze Target");
+        Assert.That(encounter.OpeningLineVisible, Is.True);
+        Assert.That(cat.isActiveAndEnabled, Is.True);
+        cat.enabled = false;
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 2.5f));
+        var aisleDiffuser = GameObject.Find("Aisle fluorescent diffuser").transform;
+        Vector3 shaftCenter = aisleDiffuser.position;
+        Vector3 litFloor = new Vector3(shaftCenter.x, 0.009f, shaftCenter.z);
+        view.LookAt(Vector3.Lerp(litFloor, shaftCenter, 0.5f) + Vector3.right * 0.55f);
+        AssertPointInView(Camera.main, shaftCenter);
+        AssertPointInView(Camera.main, litFloor);
+        Assert.That(BlockingCollider(Camera.main, litFloor, aisleDiffuser), Is.Null);
+        yield return WaitForStage(() => encounter.KnockPlayCount == 1, "the near view of the fault");
+        yield return new WaitForSeconds(1.85f);
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.25f, 0f, 4.8f));
+        Vector3 direction = Vector3.ProjectOnPlane(focus.position - cat.transform.position, Vector3.up);
+        Assert.That(direction.magnitude, Is.LessThan(2f));
+        view.LookAt(focus);
+        Quaternion gaze = view.rotation;
+        yield return WaitForStage(() => encounter.ReactionLineVisible, "the clerk's excuse");
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+        Assert.That(mimic.gameObject.activeSelf, Is.False);
+        Assert.That(encounter.RevealStarted, Is.False);
+        yield return WaitForStage(() => !encounter.ReactionLineVisible, "the end of the excuse");
+        yield return new WaitForSeconds(0.4f);
+        Assert.That(mimic.gameObject.activeSelf, Is.False, "The clerk's spot is still in view.");
+        Assert.That(Quaternion.Angle(view.rotation, gaze), Is.LessThan(0.01f));
+
+        view.LookAt(view.position - direction);
+        yield return WaitForStage(() => mimic.gameObject.activeSelf, "the clerk to appear out of view");
+        Assert.That(encounter.RevealStarted, Is.False);
+        view.LookAt(focus);
+        yield return WaitForStage(() => mimic.Find("Revealed Face").gameObject.activeInHierarchy,
+            "the face to be revealed after looking back");
+#if NEKO_TEST_VIDEO
+        VideoCapture.MarkPreview();
+#endif
+        yield return WaitForStage(() => !mimic.gameObject.activeSelf, "the silent disappearance");
+        Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(1f);
+#endif
+    }
+
+    private static IEnumerator StartPrototypeFromTitle()
+    {
+        yield return SceneManager.LoadSceneAsync("Title", LoadSceneMode.Single);
+        var menu = Object.FindFirstObjectByType<TitleMenu>();
+        Assert.That(menu, Is.Not.Null);
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(0.5f);
+#endif
+        menu.StartMimicPrototype();
+        yield return null;
+    }
+
+    private static Transform FindMimic()
+    {
+        var root = Array.Find(SceneManager.GetActiveScene().GetRootGameObjects(),
+            candidate => candidate.name == "Clerk at Back of Aisle");
+        Assert.That(root, Is.Not.Null);
+        return root.transform;
+    }
+
+    private static IEnumerator WaitForStage(Func<bool> condition, string stage)
+    {
+        float deadline = Time.time + 9f;
+        while (!condition() && Time.time < deadline)
+            yield return null;
+        Assert.That(condition(), Is.True, $"Timed out waiting for {stage}.");
     }
 
     private static void AssertClerkVisible(Camera camera, Transform clerk)
@@ -122,12 +334,17 @@ public class MimicClerkTests
         foreach (string partName in new[] { "Uniform", "Head" })
         {
             Vector3 point = clerk.Find(partName).GetComponent<Renderer>().bounds.center;
-            Vector3 viewport = camera.WorldToViewportPoint(point);
-            Assert.That(viewport.z, Is.GreaterThan(0f));
-            Assert.That(viewport.x, Is.InRange(0f, 1f));
-            Assert.That(viewport.y, Is.InRange(0f, 1f));
+            AssertPointInView(camera, point);
             Assert.That(BlockingCollider(camera, point, clerk), Is.Null, $"{clerk.name} {partName} must be visible.");
         }
+    }
+
+    private static void AssertPointInView(Camera camera, Vector3 point)
+    {
+        Vector3 viewport = camera.WorldToViewportPoint(point);
+        Assert.That(viewport.z, Is.GreaterThan(0f));
+        Assert.That(viewport.x, Is.InRange(0f, 1f));
+        Assert.That(viewport.y, Is.InRange(0f, 1f));
     }
 
     private static Collider BlockingCollider(Camera camera, Vector3 point, Transform clerk)

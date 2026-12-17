@@ -142,7 +142,7 @@ public sealed class FridgeSoundAnomaly : PatrolAnomaly
             GUI.Box(new Rect((Screen.width - 210f) / 2f, Screen.height - 64f, 210f, 36f), "右クリックで直す");
     }
 
-    private static void ConfigureSpatialAudio(AudioSource audio, float near, float far)
+    internal static void ConfigureSpatialAudio(AudioSource audio, float near, float far)
     {
         audio.playOnAwake = false;
         audio.spatialBlend = 1f;
