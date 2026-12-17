@@ -24,13 +24,23 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private const float TurnSeconds = 0.55f;
 
     private static readonly int SurfaceTint = Shader.PropertyToID("_Color");
-    // Two uneven dips over the case fault, with zero tangent at each turn.
+    // Seconds after the knock: two brief interruptions, then a deeper brownout and recovery.
+    private const float CaseLightRecoverySeconds = 1.85f;
     private static readonly AnimationCurve CaseLightCurve = new AnimationCurve(
         new Keyframe(0f, 1f),
-        new Keyframe(0.12f, 0.43f),
-        new Keyframe(0.28f, 0.87f),
-        new Keyframe(0.54f, 0.13f),
-        new Keyframe(1f, 1f));
+        new Keyframe(0.10f, 1f),
+        new Keyframe(0.16f, 0.54f),
+        new Keyframe(0.28f, 0.54f),
+        new Keyframe(0.38f, 0.96f),
+        new Keyframe(0.51f, 0.96f),
+        new Keyframe(0.58f, 0.35f),
+        new Keyframe(0.72f, 0.35f),
+        new Keyframe(0.84f, 0.90f),
+        new Keyframe(1.04f, 0.90f),
+        new Keyframe(1.17f, 0.08f),
+        new Keyframe(1.40f, 0.08f),
+        new Keyframe(1.54f, 0.62f),
+        new Keyframe(CaseLightRecoverySeconds, 1f));
 
     private enum Beat { OpeningLine, Quiet, Knock, ReactionLine, WaitingForDiscovery, Discovery }
 
@@ -179,9 +189,9 @@ public sealed class MimicClerkEncounter : MonoBehaviour
         if (caseFlickerStartedAt < 0f)
             return;
 
-        float progress = Mathf.Clamp01((Time.time - caseFlickerStartedAt) / caseFault.length);
-        SetCaseLightLevel(CaseLightCurve.Evaluate(progress));
-        if (progress >= 1f)
+        float elapsed = Time.time - caseFlickerStartedAt;
+        SetCaseLightLevel(CaseLightCurve.Evaluate(Mathf.Min(elapsed, CaseLightRecoverySeconds)));
+        if (elapsed >= CaseLightRecoverySeconds)
             caseFlickerStartedAt = -1f;
     }
 

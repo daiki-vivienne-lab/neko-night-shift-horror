@@ -87,15 +87,17 @@ public class MimicClerkTests
         float faultStartedAt = Time.time;
         Assert.That(encounter.ReactionLineVisible, Is.False, "The knock must come before the excuse.");
         float firstDip = 1f;
-        float rebound = 0f;
+        float firstRebound = 0f;
         float secondDip = 1f;
+        float secondRebound = 0f;
+        float brownout = 1f;
         float elapsed;
         do
         {
             elapsed = Time.time - faultStartedAt;
             float level = casePointLight.intensity / steadyCaseIntensity;
             Assert.That(caseLighting.activeInHierarchy, Is.True, "The effect fades instead of toggling the fixture.");
-            Assert.That(level, Is.InRange(0.10f, 1.01f));
+            Assert.That(level, Is.InRange(0.07f, 1.01f));
             Assert.That(storeLight.isActiveAndEnabled, Is.True);
             Assert.That(storeLight.intensity, Is.EqualTo(steadyStoreIntensity));
             foreach (var surface in caseSurfaces)
@@ -105,19 +107,27 @@ public class MimicClerkTests
                 Assert.That(surfaceProperties.GetColor(surfaceTint).a, Is.EqualTo(fullAlpha * level).Within(0.001f));
             }
 
-            if (elapsed <= 0.65f)
+            if (elapsed <= 0.32f)
                 firstDip = Mathf.Min(firstDip, level);
-            else if (elapsed <= 1.25f)
-                rebound = Mathf.Max(rebound, level);
-            else if (elapsed <= 2.5f)
+            else if (elapsed <= 0.52f)
+                firstRebound = Mathf.Max(firstRebound, level);
+            else if (elapsed <= 0.78f)
                 secondDip = Mathf.Min(secondDip, level);
+            else if (elapsed <= 1.08f)
+                secondRebound = Mathf.Max(secondRebound, level);
+            else if (elapsed <= 1.50f)
+                brownout = Mathf.Min(brownout, level);
+            else if (elapsed >= 2f)
+                Assert.That(level, Is.EqualTo(1f).Within(0.001f), "The light should recover before the sound ends.");
 
             yield return null;
         } while (elapsed < knockSource.clip.length);
 
-        Assert.That(firstDip, Is.InRange(0.35f, 0.60f));
-        Assert.That(rebound, Is.GreaterThan(0.75f));
-        Assert.That(secondDip, Is.LessThan(0.25f));
+        Assert.That(firstDip, Is.InRange(0.50f, 0.65f));
+        Assert.That(firstRebound, Is.GreaterThan(0.85f));
+        Assert.That(secondDip, Is.InRange(0.30f, 0.46f));
+        Assert.That(secondRebound, Is.GreaterThan(0.80f));
+        Assert.That(brownout, Is.InRange(0.07f, 0.16f));
         Assert.That(casePointLight.intensity, Is.EqualTo(steadyCaseIntensity).Within(0.001f));
         Assert.That(encounter.KnockPlayCount, Is.EqualTo(1));
         Assert.That(encounter.ReactionLineVisible, Is.True);
