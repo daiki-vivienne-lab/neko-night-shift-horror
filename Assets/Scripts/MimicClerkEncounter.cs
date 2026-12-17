@@ -42,8 +42,8 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private readonly Plane[] discoveryFrustum = new Plane[6];
     private Camera playerCamera;
     private AudioSource knockSource;
-    private Light casePointLight;
-    private float caseLightIntensity;
+    private Light[] caseLights;
+    private float[] caseLightIntensities;
     private Renderer[] caseSurfaces;
     private Color[] caseSurfaceTints;
     private MaterialPropertyBlock caseLightProperties;
@@ -77,8 +77,10 @@ public sealed class MimicClerkEncounter : MonoBehaviour
         knockSource.dopplerLevel = 0f;
         knockSource.spread = 0f;
         knockSource.volume = 0.95f;
-        casePointLight = caseLighting.GetComponentInChildren<Light>();
-        caseLightIntensity = casePointLight.intensity;
+        caseLights = caseLighting.GetComponentsInChildren<Light>();
+        caseLightIntensities = new float[caseLights.Length];
+        for (int i = 0; i < caseLights.Length; i++)
+            caseLightIntensities[i] = caseLights[i].intensity;
         caseSurfaces = caseLighting.GetComponentsInChildren<Renderer>();
         caseSurfaceTints = new Color[caseSurfaces.Length];
         for (int i = 0; i < caseSurfaces.Length; i++)
@@ -197,7 +199,8 @@ public sealed class MimicClerkEncounter : MonoBehaviour
 
     private void SetCaseLightLevel(float level)
     {
-        casePointLight.intensity = caseLightIntensity * level;
+        for (int i = 0; i < caseLights.Length; i++)
+            caseLights[i].intensity = caseLightIntensities[i] * level;
         for (int i = 0; i < caseSurfaces.Length; i++)
         {
             Color tint = caseSurfaceTints[i];
