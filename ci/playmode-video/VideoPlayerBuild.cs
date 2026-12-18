@@ -24,6 +24,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "TitleTransitionTests.StartGameFromTitleActivatesGameScene",
                 "MimicClerkTests.MimicRevealsOnlyWhenCatApproachesAndLooks",
                 "MimicClerkTests.EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView",
+                "InvisibleDoorArrivalTests.DoorGuidesOnceAndFirstFootprintRestoresControl",
+                "InvisibleDoorArrivalTests.DoorKeepsExistingGazeAndToyDoesNotRequireFollowingFootprints",
                 "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
                 "PatrolClockTests.PatrolHighlightsNextPointAndRestartsAfterResolution",

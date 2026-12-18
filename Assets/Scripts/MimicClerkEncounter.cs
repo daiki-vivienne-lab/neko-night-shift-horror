@@ -10,9 +10,7 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     // Both lines are rasterized in Noto Sans CJK JP to avoid player font fallback.
     [SerializeField] private Texture2D openingLine;
     [SerializeField] private Texture2D reactionLine;
-    [SerializeField] private Transform refrigeratedCase;
-    [SerializeField] private GameObject caseLighting;
-    [SerializeField] private AudioClip caseFault;
+    [SerializeField] private PrototypeCaseFault caseFault;
     [SerializeField, Min(0.1f)] private float quietSeconds = 2.5f;
     [SerializeField, Min(0.1f)] private float reactionSeconds = 5f;
     [SerializeField, Min(0.1f)] private float faceHoldSeconds = 1.2f;
@@ -23,31 +21,10 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     private const float LookDot = 0.94f;
     private const float TurnSeconds = 0.55f;
 
-    private static readonly int SurfaceTint = Shader.PropertyToID("_Color");
-    // Seconds after the knock. The first and fourth short outages start more than one second apart.
-    private const float FirstBlinkStart = 0.10f;
-    private const float FirstBlinkEnd = 0.28f;
-    private const float SecondBlinkStart = 0.56f;
-    private const float SecondBlinkEnd = 0.82f;
-    private const float ThirdBlinkStart = 1.03f;
-    private const float ThirdBlinkEnd = 1.27f;
-    private const float FourthBlinkStart = 1.56f;
-    private const float FourthBlinkEnd = 1.78f;
-    private const float BlackoutStart = 3.98f;
-    private const float BlackoutEnd = 5.68f;
-    private const float UnpoweredCaseLight = 0.02f;
-
     private enum Beat { OpeningLine, Quiet, Knock, ReactionLine, WaitingForDiscovery, Discovery }
 
     private readonly Plane[] discoveryFrustum = new Plane[6];
     private Camera playerCamera;
-    private AudioSource knockSource;
-    private Light[] caseLights;
-    private float[] caseLightIntensities;
-    private Renderer[] caseSurfaces;
-    private Color[] caseSurfaceTints;
-    private MaterialPropertyBlock caseLightProperties;
-    private float caseFlickerStartedAt = -1f;
     private Bounds mimicBounds;
     private Beat beat;
     private float nextBeatAt;
@@ -58,7 +35,7 @@ public sealed class MimicClerkEncounter : MonoBehaviour
     internal bool RevealStarted { get; private set; }
     internal bool OpeningLineVisible => beat == Beat.OpeningLine && openingLine != null;
     internal bool ReactionLineVisible => beat == Beat.ReactionLine && reactionLine != null;
-    internal int KnockPlayCount { get; private set; }
+    internal int KnockPlayCount => caseFault.PlayCount;
 
     private void Awake()
     {
@@ -67,26 +44,6 @@ public sealed class MimicClerkEncounter : MonoBehaviour
         foreach (var part in mimic.GetComponentsInChildren<Renderer>())
             mimicBounds.Encapsulate(part.bounds);
         mimic.gameObject.SetActive(false);
-
-        var caseEmitter = new GameObject("Case fault emitter");
-        caseEmitter.transform.SetParent(refrigeratedCase, false);
-        caseEmitter.transform.localPosition = new Vector3(0.39f, 0.05f, -0.40f);
-        knockSource = caseEmitter.AddComponent<AudioSource>();
-        FridgeSoundAnomaly.ConfigureSpatialAudio(knockSource, 6f, 23f);
-        knockSource.clip = caseFault;
-        knockSource.dopplerLevel = 0f;
-        knockSource.spread = 0f;
-        knockSource.volume = 0.95f;
-        caseLights = caseLighting.GetComponentsInChildren<Light>();
-        caseLightIntensities = new float[caseLights.Length];
-        for (int i = 0; i < caseLights.Length; i++)
-            caseLightIntensities[i] = caseLights[i].intensity;
-        caseSurfaces = caseLighting.GetComponentsInChildren<Renderer>();
-        caseSurfaceTints = new Color[caseSurfaces.Length];
-        for (int i = 0; i < caseSurfaces.Length; i++)
-            caseSurfaceTints[i] = caseSurfaces[i].sharedMaterial.GetColor(SurfaceTint);
-        caseLightProperties = new MaterialPropertyBlock();
-        SetCaseLightLevel(1f);
 
         AdvanceTo(Beat.OpeningLine, OpeningLineSeconds);
     }
@@ -111,8 +68,6 @@ public sealed class MimicClerkEncounter : MonoBehaviour
             SceneManager.LoadScene("Title");
             return;
         }
-
-        UpdateCaseLight();
 
         if (beat != Beat.Discovery)
         {
@@ -159,9 +114,7 @@ public sealed class MimicClerkEncounter : MonoBehaviour
                 AdvanceTo(Beat.Quiet, quietSeconds);
                 break;
             case Beat.Quiet:
-                knockSource.Play();
-                KnockPlayCount++;
-                caseFlickerStartedAt = Time.time;
+                caseFault.Play();
                 AdvanceTo(Beat.Knock, ReactionDelay);
                 break;
             case Beat.Knock:
@@ -178,36 +131,6 @@ public sealed class MimicClerkEncounter : MonoBehaviour
                     AdvanceTo(Beat.Discovery, 0f);
                 }
                 break;
-        }
-    }
-
-    private void UpdateCaseLight()
-    {
-        if (caseFlickerStartedAt < 0f)
-            return;
-
-        float elapsed = Time.time - caseFlickerStartedAt;
-        bool unpowered = (elapsed >= FirstBlinkStart && elapsed < FirstBlinkEnd) ||
-                         (elapsed >= SecondBlinkStart && elapsed < SecondBlinkEnd) ||
-                         (elapsed >= ThirdBlinkStart && elapsed < ThirdBlinkEnd) ||
-                         (elapsed >= FourthBlinkStart && elapsed < FourthBlinkEnd) ||
-                         (elapsed >= BlackoutStart && elapsed < BlackoutEnd);
-        SetCaseLightLevel(unpowered ? UnpoweredCaseLight : 1f);
-        if (elapsed >= BlackoutEnd)
-            caseFlickerStartedAt = -1f;
-    }
-
-    private void SetCaseLightLevel(float level)
-    {
-        for (int i = 0; i < caseLights.Length; i++)
-            caseLights[i].intensity = caseLightIntensities[i] * level;
-        for (int i = 0; i < caseSurfaces.Length; i++)
-        {
-            Color tint = caseSurfaceTints[i];
-            tint.a *= level;
-            caseSurfaces[i].GetPropertyBlock(caseLightProperties);
-            caseLightProperties.SetColor(SurfaceTint, tint);
-            caseSurfaces[i].SetPropertyBlock(caseLightProperties);
         }
     }
 

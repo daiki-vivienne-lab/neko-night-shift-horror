@@ -18,6 +18,17 @@ public sealed class TitleMenu : MonoBehaviour
         {
             StartMimicPrototype();
         }
+
+        bounds.y += height + 8f;
+        if (GUI.Button(bounds, "足跡の試作"))
+        {
+            StartDoorPrototype();
+        }
+    }
+
+    public void StartDoorPrototype()
+    {
+        SceneManager.LoadScene("InvisibleDoorPrototype");
     }
 
     public void StartMimicPrototype()
