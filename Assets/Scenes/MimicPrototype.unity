@@ -1703,9 +1703,7 @@ MonoBehaviour:
   revealedFace: {fileID: 9280}
   openingLine: {fileID: 2800000, guid: 3bb63e88fa1d463582d81ca006283365, type: 3}
   reactionLine: {fileID: 2800000, guid: 537320b3ea344911ac2232d37b3296d4, type: 3}
-  refrigeratedCase: {fileID: 9701}
-  caseLighting: {fileID: 9800}
-  caseFault: {fileID: 8300000, guid: 1948237b60824cd99d29a2f48e668425, type: 3}
+  caseFault: {fileID: 9802}
   quietSeconds: 2.5
   reactionSeconds: 5
   faceHoldSeconds: 1.2
@@ -2271,6 +2269,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9801}
+  - component: {fileID: 9802}
   m_Layer: 0
   m_Name: Prototype case lighting
   m_TagString: Untagged
@@ -2289,6 +2288,15 @@ Transform:
   - {fileID: 9421}
   - {fileID: 9841}
   m_Father: {fileID: 0}
+--- !u!114 &9802
+MonoBehaviour:
+  m_GameObject: {fileID: 9800}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 3045a061806848418ff1e1ac55758f77, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  refrigeratedCase: {fileID: 9701}
+  caseFault: {fileID: 8300000, guid: 1948237b60824cd99d29a2f48e668425, type: 3}
 --- !u!1 &9810
 GameObject:
   serializedVersion: 6

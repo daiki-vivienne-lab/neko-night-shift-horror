@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MimicPrototype.unity
     guid: ffaa31153e3545eea0a679ee1050d5f9
+  - enabled: 1
+    path: Assets/Scenes/InvisibleDoorPrototype.unity
+    guid: cd6a51770bed4856ac997667bfe537bc
   m_configObjects: {}

@@ -17,6 +17,8 @@ TESTS = (
     "StartGameFromTitleActivatesGameScene",
     "MimicRevealsOnlyWhenCatApproachesAndLooks",
     "EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView",
+    "DoorGuidesOnceAndFirstFootprintRestoresControl",
+    "DoorKeepsExistingGazeAndToyDoesNotRequireFollowingFootprints",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndRestartsAfterResolution",
