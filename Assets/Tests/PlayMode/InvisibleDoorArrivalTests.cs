@@ -136,7 +136,7 @@ public class InvisibleDoorArrivalTests
             Vector3 directionToToy = Vector3.ProjectOnPlane(toy.ToyPosition - cat.transform.position, Vector3.up).normalized;
             var input = new Vector2(Vector3.Dot(cat.transform.right, directionToToy),
                 Vector3.Dot(cat.transform.forward, directionToToy));
-            cat.Step(input, Vector2.zero, 0.055f);
+            cat.Step(input, Vector2.zero, Time.deltaTime);
             yield return null;
         }
 

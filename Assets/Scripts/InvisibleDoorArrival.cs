@@ -198,8 +198,7 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     private void StartArrival(bool firstPrintInSight)
     {
         arrivalAt = Time.time;
-        if (!firstPrintInSight || (IsInView(FootprintPosition(0), 0.12f) &&
-            IsInView(new Vector3(0f, 0.62f, -4.47f), 0.08f)))
+        if (!firstPrintInSight || IsInView(new Vector3(0f, 0.62f, -4.47f), 0.08f))
             return;
 
         initialGaze = playerCamera.transform.forward;
