@@ -13,8 +13,10 @@ public class InvisibleDoorArrivalTests
     {
 #if NEKO_TEST_VIDEO
         yield return VideoCapture.Begin(nameof(DoorGuidesOnceAndFirstFootprintRestoresControl));
-#endif
+        yield return ReportRecordingFailure(PlayArrival(alreadyFacingDoor: false));
+#else
         yield return PlayArrival(alreadyFacingDoor: false);
+#endif
     }
 
     [UnityTest]
@@ -22,9 +24,37 @@ public class InvisibleDoorArrivalTests
     {
 #if NEKO_TEST_VIDEO
         yield return VideoCapture.Begin(nameof(DoorKeepsExistingGazeAndToyDoesNotRequireFollowingFootprints));
-#endif
+        yield return ReportRecordingFailure(PlayArrival(alreadyFacingDoor: true));
+#else
         yield return PlayArrival(alreadyFacingDoor: true);
+#endif
     }
+
+#if NEKO_TEST_VIDEO
+    private static IEnumerator ReportRecordingFailure(IEnumerator run)
+    {
+        while (true)
+        {
+            object step;
+            try
+            {
+                if (!run.MoveNext())
+                    break;
+                step = run.Current;
+            }
+            catch (Exception failure)
+            {
+                Debug.Log($"T22 recorded test failed: {failure}");
+                throw;
+            }
+
+            if (step is IEnumerator nested && !(step is CustomYieldInstruction))
+                yield return ReportRecordingFailure(nested);
+            else
+                yield return step;
+        }
+    }
+#endif
 
     private static IEnumerator PlayArrival(bool alreadyFacingDoor)
     {
@@ -191,7 +221,8 @@ public class InvisibleDoorArrivalTests
         Vector3 returnedControl = cat.transform.position;
         cat.Step(Vector2.right, Vector2.zero, 0.055f);
         Assert.That(Vector3.Distance(returnedControl, cat.transform.position), Is.GreaterThan(0.05f));
-        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.77f, 0f, 2.65f));
+        // WalkTo stops within 0.2 m. Aim far enough in that even its first stopped frame can reach the toy.
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.88f, 0f, 2.65f));
         Assert.That(toy.PickupHintVisible, Is.True, "The pickup hint belongs at the shelf.");
         Assert.That(toy.IsComplete, Is.False, "Approaching the shelf alone must not pick up the toy.");
 #if NEKO_TEST_VIDEO
