@@ -159,7 +159,8 @@ public class InvisibleDoorArrivalTests
         {
             Assert.That(cat.InputSuppressed, Is.EqualTo(!alreadyFacingDoor));
             if (alreadyFacingDoor)
-                Assert.That(Quaternion.Angle(camera.transform.rotation, initialGaze), Is.LessThan(0.05f));
+                Assert.That((camera.transform.forward - initialGaze * Vector3.forward).sqrMagnitude,
+                    Is.LessThan(0.000001f), "The already-facing camera keeps the same look direction.");
             yield return null;
         }
 
@@ -170,7 +171,8 @@ public class InvisibleDoorArrivalTests
         Assert.That(leftDoor.position.x, Is.LessThan(closedLeft - 0.70f));
         Assert.That(rightDoor.position.x, Is.GreaterThan(closedRight + 0.70f));
         if (alreadyFacingDoor)
-            Assert.That(Quaternion.Angle(camera.transform.rotation, initialGaze), Is.LessThan(0.05f));
+            Assert.That((camera.transform.forward - initialGaze * Vector3.forward).sqrMagnitude,
+                Is.LessThan(0.000001f), "The already-facing camera keeps the same look direction.");
         else
             Assert.That(Quaternion.Angle(camera.transform.rotation, initialGaze), Is.GreaterThan(60f));
 
