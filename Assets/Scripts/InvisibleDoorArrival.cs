@@ -18,9 +18,10 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     private enum Beat { Opening, WaitingForGlimpse, Glimpse, Retreat, InspectBehindCase, ReturnToCheckout, Task }
 
     private static readonly Vector3[] RetreatPath = {
-        new Vector3(3.87f, 0f, 6.48f), new Vector3(3.87f, 0f, 8.29f),
-        new Vector3(2.35f, 0f, 8.29f)
+        new Vector3(3.97f, 0f, 6.48f), new Vector3(3.97f, 0f, 9.86f),
+        new Vector3(2.45f, 0f, 9.86f)
     };
+    private const float TaskReadingTime = 0.95f;
     private const float FirstStepTime = 0.48f;
     private const float StepInterval = 0.38f;
     private const float GuideSeconds = 0.36f;
@@ -31,7 +32,8 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     private float retreatAt = -1f;
     private int retreatPoint;
     private float arrivalAt = -1f;
-    private Vector3 taskStart;
+    private float taskStartedAt;
+    private float initialToyDistance;
     private Vector3 initialGaze;
     private Vector3 closedLeft;
     private Vector3 closedRight;
@@ -115,8 +117,8 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
                 }
                 break;
             case Beat.Glimpse:
-                if (retreatAt < 0f && PlanarDistanceSquared(player, glimpse.position) <= 3f * 3f)
-                    retreatAt = Time.time + 0.40f;
+                if (retreatAt < 0f && CanSeeGlimpse())
+                    retreatAt = Time.time + 0.24f;
                 if (retreatAt >= 0f && Time.time >= retreatAt)
                     beat = Beat.Retreat;
                 break;
@@ -130,16 +132,23 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
             case Beat.ReturnToCheckout:
                 if (PlanarDistanceSquared(player, checkout.position) < 1.25f * 1.25f)
                 {
-                    taskStart = player;
+                    taskStartedAt = Time.time;
+                    initialToyDistance = toyTask.DistanceToToy(player);
                     toyTask.Begin();
                     beat = Beat.Task;
                 }
                 break;
             case Beat.Task:
-                if (!ArrivalStarted && PlanarDistanceSquared(player, taskStart) >= 0.55f * 0.55f &&
-                    HasClearSight(FootprintPosition(0)))
-                    StartArrival();
-                if (FootprintCount > 0)
+                if (!ArrivalStarted && Time.time - taskStartedAt >= TaskReadingTime &&
+                    initialToyDistance - toyTask.DistanceToToy(player) >= 0.55f)
+                {
+                    bool firstPrintInSight = HasClearSight(FootprintPosition(0));
+                    if (firstPrintInSight || toyTask.IsWithinReach(player))
+                        StartArrival(firstPrintInSight);
+                }
+
+                toyTask.UpdatePickupHint(player, FootprintCount > 0 && !cat.InputSuppressed);
+                if (Input.GetKeyDown(KeyCode.E))
                     toyTask.TryComplete(player);
                 break;
         }
@@ -157,7 +166,7 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
                 glimpse.rotation = Quaternion.RotateTowards(glimpse.rotation, heading, 420f * Time.deltaTime);
             }
 
-            glimpse.position = Vector3.MoveTowards(glimpse.position, target, 3.0f * Time.deltaTime);
+            glimpse.position = Vector3.MoveTowards(glimpse.position, target, 2.15f * Time.deltaTime);
             if (glimpse.position == target)
                 retreatPoint++;
         }
@@ -186,10 +195,11 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
                hit.transform == target;
     }
 
-    private void StartArrival()
+    private void StartArrival(bool firstPrintInSight)
     {
         arrivalAt = Time.time;
-        if (IsInView(FootprintPosition(0), 0.12f) && IsInView(new Vector3(0f, 0.62f, -4.47f), 0.08f))
+        if (!firstPrintInSight || (IsInView(FootprintPosition(0), 0.12f) &&
+            IsInView(new Vector3(0f, 0.62f, -4.47f), 0.08f)))
             return;
 
         initialGaze = playerCamera.transform.forward;
@@ -243,7 +253,8 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     }
 
     private static Vector3 FootprintPosition(int index) =>
-        new Vector3(index % 2 == 0 ? 0.14f : -0.13f, 0.012f, -3.38f + 0.44f * index);
+        new Vector3(-1.62f + 0.20f * index + (index % 2 == 0 ? 0.14f : -0.13f),
+            0.012f, -2.35f + 0.34f * index);
 
     private static float PlanarDistanceSquared(Vector3 a, Vector3 b) =>
         Vector3.ProjectOnPlane(a - b, Vector3.up).sqrMagnitude;

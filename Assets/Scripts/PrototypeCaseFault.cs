@@ -4,6 +4,8 @@ public sealed class PrototypeCaseFault : MonoBehaviour
 {
     [SerializeField] private Transform refrigeratedCase;
     [SerializeField] private AudioClip caseFault;
+    [SerializeField] private float fullVolumeDistance = 6f;
+    [SerializeField] private float audibleDistance = 23f;
 
     // Seconds after the knock. The first and fourth short outages start more than one second apart.
     private const float FirstBlinkStart = 0.10f;
@@ -35,7 +37,7 @@ public sealed class PrototypeCaseFault : MonoBehaviour
         caseEmitter.transform.SetParent(refrigeratedCase, false);
         caseEmitter.transform.localPosition = new Vector3(0.39f, 0.05f, -0.40f);
         knockSource = caseEmitter.AddComponent<AudioSource>();
-        FridgeSoundAnomaly.ConfigureSpatialAudio(knockSource, 6f, 23f);
+        FridgeSoundAnomaly.ConfigureSpatialAudio(knockSource, fullVolumeDistance, audibleDistance);
         knockSource.clip = caseFault;
         knockSource.dopplerLevel = 0f;
         knockSource.spread = 0f;

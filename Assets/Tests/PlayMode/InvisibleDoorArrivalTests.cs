@@ -57,12 +57,42 @@ public class InvisibleDoorArrivalTests
         cat.enabled = false;
 
         yield return WaitUntil(() => caseFault.PlayCount == 1 && glimpse.activeSelf, "the case cue and the back of the clerk");
+        var realClerk = FindRoot("Clerk at Register");
+        var clerkArm = realClerk.transform.Find("Left arm");
+        var caseAudio = FindRoot("Prototype refrigerated case").GetComponentInChildren<AudioSource>();
+        Assert.That(caseAudio.minDistance, Is.EqualTo(2f));
+        Assert.That(caseAudio.maxDistance, Is.EqualTo(16f));
+        float registerDistance = Vector3.Distance(caseAudio.transform.position, realClerk.transform.position);
+        float newGain = 1f - Mathf.InverseLerp(caseAudio.minDistance, caseAudio.maxDistance, registerDistance);
+        float previousGain = 1f - Mathf.InverseLerp(6f, 23f, registerDistance);
+        Assert.That(newGain, Is.GreaterThan(0f).And.LessThan(previousGain));
         Assert.That(Vector3.Dot(glimpse.transform.forward, (camera.transform.position - glimpse.transform.position).normalized),
             Is.GreaterThan(0.8f), "The first glimpse should show the clerk from behind.");
+
+        Vector3 firstClerkPosition = glimpse.transform.position;
+        Vector3 head = firstClerkPosition + Vector3.up * 1.45f;
+        Assert.That(ClerkPointVisible(camera, glimpse.transform, head), Is.False, "A shelf blocks the view from the register.");
+        Quaternion workPose = clerkArm.localRotation;
+        yield return WaitUntil(() => Quaternion.Angle(workPose, clerkArm.localRotation) > 1f, "the manager to keep working");
+        yield return new WaitForSeconds(0.30f);
+        Assert.That(glimpse.transform.position, Is.EqualTo(firstClerkPosition), "Occluded sight must not trigger the walk.");
+
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 0.5f));
-        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.20f, 0f, 4.65f));
         camera.transform.LookAt(glimpse.transform.position + Vector3.up);
-        yield return WaitUntil(() => sequence.WaitingForBehindInspection, "the clerk to withdraw behind the case");
+        Assert.That(Vector3.Distance(cat.transform.position, glimpse.transform.position), Is.GreaterThan(3f));
+        yield return WaitUntil(() => (glimpse.transform.position - firstClerkPosition).sqrMagnitude > 0.05f,
+            "the visible clerk to walk away without being approached");
+        float withdrawalDeadline = Time.time + 6f;
+        while (!sequence.WaitingForBehindInspection && Time.time < withdrawalDeadline)
+        {
+            Assert.That(glimpse.activeSelf, Is.True);
+            yield return null;
+        }
+        Assert.That(sequence.WaitingForBehindInspection, Is.True);
+        Assert.That(glimpse.transform.position.z, Is.GreaterThan(9.2f), "The clerk exits through the service doorway.");
+        Assert.That(ClerkPointVisible(camera, glimpse.transform, glimpse.transform.position + Vector3.up), Is.False);
+
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.20f, 0f, 4.65f));
         Assert.That(glimpse.activeSelf, Is.False);
         Assert.That(toy.Active, Is.False, "The task should wait for inspection and a return to the checkout.");
 
@@ -86,19 +116,33 @@ public class InvisibleDoorArrivalTests
             yield return null;
         }
 
-        Assert.That(toy.Active, Is.True, "Returning to the checkout should start the toy task.");
+        Assert.That(toy.Active, Is.True, "Returning to the checkout should show the shelf assignment.");
+        Assert.That(toy.ToyPosition.x, Is.GreaterThan(3f));
+        Assert.That(toy.PickupHintVisible, Is.False);
+        toy.TryComplete(cat.transform.position);
+        Assert.That(toy.IsComplete, Is.False);
         Assert.That(sequence.ArrivalStarted, Is.False);
-        Vector3 aim = alreadyFacingDoor ? new Vector3(0.10f, 0.17f, -4.1f) : new Vector3(0f, 0.30f, 1.55f);
+        float objectiveObservedAt = Time.time;
+        yield return new WaitForSeconds(0.40f);
+        Assert.That(sequence.ArrivalStarted, Is.False, "Reading the assignment at the checkout should not open the door.");
+
+        Vector3 aim = alreadyFacingDoor ? new Vector3(-0.35f, 0.17f, -4.1f) : toy.ToyPosition;
         cat.PointView(aim - camera.transform.position);
         Quaternion initialGaze = camera.transform.rotation;
-        float departureDeadline = Time.time + 3f;
+        float initialDistance = toy.DistanceToToy(cat.transform.position);
+        float departureDeadline = Time.time + 4f;
         while (!sequence.ArrivalStarted && Time.time < departureDeadline)
         {
-            cat.Step(alreadyFacingDoor ? Vector2.down : Vector2.up, Vector2.zero, 0.055f);
+            Vector3 directionToToy = Vector3.ProjectOnPlane(toy.ToyPosition - cat.transform.position, Vector3.up).normalized;
+            var input = new Vector2(Vector3.Dot(cat.transform.right, directionToToy),
+                Vector3.Dot(cat.transform.forward, directionToToy));
+            cat.Step(input, Vector2.zero, 0.055f);
             yield return null;
         }
 
         Assert.That(sequence.ArrivalStarted, Is.True);
+        Assert.That(Time.time - objectiveObservedAt, Is.GreaterThan(0.85f));
+        Assert.That(initialDistance - toy.DistanceToToy(cat.transform.position), Is.GreaterThan(0.48f));
         Assert.That(sequence.FootprintCount, Is.Zero);
         float observedArrivalAt = Time.time;
         Assert.That(cat.InputSuppressed, Is.EqualTo(!alreadyFacingDoor));
@@ -145,9 +189,17 @@ public class InvisibleDoorArrivalTests
         Vector3 returnedControl = cat.transform.position;
         cat.Step(Vector2.right, Vector2.zero, 0.055f);
         Assert.That(Vector3.Distance(returnedControl, cat.transform.position), Is.GreaterThan(0.05f));
-        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 1.55f));
-        Assert.That(toy.IsComplete, Is.True, "The toy is away from the door and does not require following any prints.");
-        Assert.That(cat.transform.position.z, Is.GreaterThan(1f));
+        yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(2.77f, 0f, 2.65f));
+        Assert.That(toy.PickupHintVisible, Is.True, "The pickup hint belongs at the shelf.");
+        Assert.That(toy.IsComplete, Is.False, "Approaching the shelf alone must not pick up the toy.");
+#if NEKO_TEST_VIDEO
+        camera.transform.LookAt(toy.ToyPosition);
+        yield return new WaitForSeconds(0.65f);
+#endif
+        toy.TryComplete(cat.transform.position);
+        Assert.That(toy.IsComplete, Is.True, "The toy can be picked up without following any prints.");
+        Assert.That(toy.PickupHintVisible, Is.False);
+        Assert.That(cat.transform.position.z, Is.GreaterThan(2f));
         yield return WaitUntil(() => sequence.FootprintCount == 6, "the rest of the footprint trail");
         Assert.That(sequence.FootstepPlayCount, Is.EqualTo(6));
         Assert.That(sequence.GuideCount, Is.EqualTo(alreadyFacingDoor ? 0 : 1));
@@ -164,6 +216,19 @@ public class InvisibleDoorArrivalTests
         Assert.That(Object.FindFirstObjectByType<PatrolClock>(), Is.Null);
     }
 
+
+    private static bool ClerkPointVisible(Camera camera, Transform actor, Vector3 target)
+    {
+        Vector3 viewport = camera.WorldToViewportPoint(target);
+        if (viewport.z <= 0f || viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f)
+            return false;
+
+        Vector3 eye = camera.transform.position;
+        Vector3 origin = eye + (target - eye).normalized * 0.18f;
+        return !Physics.Linecast(origin, target, out RaycastHit hit,
+                   Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+               hit.transform == actor;
+    }
 
     private static GameObject FindRoot(string name)
     {
