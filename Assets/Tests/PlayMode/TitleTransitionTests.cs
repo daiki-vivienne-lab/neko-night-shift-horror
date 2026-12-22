@@ -36,4 +36,26 @@ public class TitleTransitionTests
         yield return new WaitForSeconds(1f);
 #endif
     }
+
+    [UnityTest]
+    public IEnumerator TitleShowsBuildVersion()
+    {
+#if NEKO_TEST_VIDEO
+        yield return VideoCapture.Begin(nameof(TitleShowsBuildVersion));
+#endif
+        yield return SceneManager.LoadSceneAsync("Title", LoadSceneMode.Single);
+
+        var menu = Object.FindFirstObjectByType<TitleMenu>();
+        Assert.That(menu, Is.Not.Null);
+        Assert.That(menu.isActiveAndEnabled, Is.True);
+
+        // 版数はプロジェクト設定から自動取得され、手書き文字列と食い違わないこと。
+        Assert.That(Application.version, Is.Not.Null.And.Not.Empty);
+        Assert.That(TitleMenu.VersionText, Is.EqualTo($"ver. {Application.version}"));
+
+#if NEKO_TEST_VIDEO
+        yield return new WaitForSeconds(1f);
+        VideoCapture.MarkPreview();
+#endif
+    }
 }
