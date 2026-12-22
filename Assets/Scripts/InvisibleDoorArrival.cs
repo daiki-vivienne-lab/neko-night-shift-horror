@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,6 +10,7 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     [SerializeField] private Transform clerkWorkArm;
     [SerializeField] private Transform glimpse;
     [SerializeField] private Texture2D openingLine;
+    [SerializeField] private Texture2D returnObjective;
     [SerializeField] private PrototypeToyTask toyTask;
     [SerializeField] private Transform checkout;
     [SerializeField] private Transform leftDoor;
@@ -25,7 +27,14 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     private const float FirstStepTime = 0.48f;
     private const float StepInterval = 0.38f;
     private const float GuideSeconds = 0.36f;
-    private const int NumberOfSteps = 6;
+    private const float FootprintHoldSeconds = 4.5f;
+    private const float FootprintFadeSeconds = 1.8f;
+    private static readonly int FootprintTint = Shader.PropertyToID("_Color");
+    private static readonly Vector3[] FootprintTrail = {
+        new Vector3(-1.48f, 0.012f, -2.35f), new Vector3(-1.00f, 0.012f, -2.14f),
+        new Vector3(-0.36f, 0.012f, -1.93f), new Vector3(0.22f, 0.012f, -1.64f),
+        new Vector3(0.75f, 0.012f, -1.30f), new Vector3(1.28f, 0.012f, -0.99f)
+    };
 
     private Beat beat;
     private float startedAt;
@@ -44,6 +53,7 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     internal int FootstepPlayCount { get; private set; }
     internal int GuideCount { get; private set; }
     internal bool ArrivalStarted => arrivalAt >= 0f;
+    internal bool ReturnObjectiveVisible => beat == Beat.ReturnToCheckout && returnObjective != null;
     internal bool WaitingForBehindInspection => beat == Beat.InspectBehindCase;
 
     private void Awake()
@@ -74,13 +84,14 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Time.time - startedAt >= 4f || openingLine == null)
+        Texture2D line = ReturnObjectiveVisible ? returnObjective : Time.time - startedAt < 4f ? openingLine : null;
+        if (line == null)
             return;
 
-        float width = Mathf.Min(480f, Screen.width * 0.90f);
-        float height = width * openingLine.height / openingLine.width;
-        GUI.DrawTexture(new Rect((Screen.width - width) * 0.5f, Screen.height * 0.94f - height, width, height),
-            openingLine);
+        float width = Mathf.Min(ReturnObjectiveVisible ? 250f : 480f, Screen.width * 0.90f);
+        float height = width * line.height / line.width;
+        float bottom = Screen.height * (ReturnObjectiveVisible ? 0.89f : 0.94f);
+        GUI.DrawTexture(new Rect((Screen.width - width) * 0.5f, bottom - height, width, height), line);
     }
 
     private void Update()
@@ -221,7 +232,7 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
             cat.PointView(Vector3.Slerp(initialGaze, towardDoor, Mathf.SmoothStep(0f, 1f, elapsed / GuideSeconds)));
         }
 
-        if (FootprintCount < NumberOfSteps && elapsed >= FirstStepTime + FootprintCount * StepInterval)
+        if (FootprintCount < FootprintTrail.Length && elapsed >= FirstStepTime + FootprintCount * StepInterval)
             PlaceFootprint();
     }
 
@@ -229,12 +240,16 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
     {
         int index = FootprintCount;
         Vector3 point = FootprintPosition(index);
+        Vector3 direction = FootprintTrail[Mathf.Min(index + 1, FootprintTrail.Length - 1)] -
+            FootprintTrail[Mathf.Max(index - 1, 0)];
+        float yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
         var mark = Instantiate(footprintTemplate, point,
-            Quaternion.Euler(90f, index % 2 == 0 ? -8f : 7f, 0f), transform);
+            Quaternion.Euler(90f, yaw + (index % 2 == 0 ? -8f : 7f), 0f), transform);
         if (index % 2 != 0)
             mark.transform.localScale = Vector3.Scale(mark.transform.localScale, new Vector3(-1f, 1f, 1f));
         mark.name = $"Wet footprint {index + 1}";
         mark.SetActive(true);
+        StartCoroutine(FadeFootprint(mark.GetComponent<Renderer>()));
         steps.transform.position = point;
         steps.pitch = index % 2 == 0 ? 0.96f : 1.05f;
         steps.PlayOneShot(wetStep);
@@ -251,9 +266,32 @@ public sealed class InvisibleDoorArrival : MonoBehaviour
                projected.y >= margin && projected.y <= 1f - margin;
     }
 
-    private static Vector3 FootprintPosition(int index) =>
-        new Vector3(-1.62f + 0.20f * index + (index % 2 == 0 ? 0.14f : -0.13f),
-            0.012f, -2.35f + 0.34f * index);
+    private static Vector3 FootprintPosition(int index) => FootprintTrail[index];
+
+    private static IEnumerator FadeFootprint(Renderer mark)
+    {
+        yield return new WaitForSeconds(FootprintHoldSeconds);
+
+        var properties = new MaterialPropertyBlock();
+        mark.GetPropertyBlock(properties);
+        Color tint = mark.sharedMaterial.GetColor(FootprintTint);
+        float originalAlpha = tint.a;
+        float startedFading = Time.time;
+        while (mark != null)
+        {
+            float progress = (Time.time - startedFading) / FootprintFadeSeconds;
+            if (progress >= 1f)
+                break;
+
+            tint.a = originalAlpha * (1f - progress);
+            properties.SetColor(FootprintTint, tint);
+            mark.SetPropertyBlock(properties);
+            yield return null;
+        }
+
+        if (mark != null)
+            Destroy(mark.gameObject);
+    }
 
     private static float PlanarDistanceSquared(Vector3 a, Vector3 b) =>
         Vector3.ProjectOnPlane(a - b, Vector3.up).sqrMagnitude;

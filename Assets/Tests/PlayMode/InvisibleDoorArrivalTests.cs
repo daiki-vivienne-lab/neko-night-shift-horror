@@ -119,6 +119,7 @@ public class InvisibleDoorArrivalTests
             yield return null;
         }
         Assert.That(sequence.WaitingForBehindInspection, Is.True);
+        Assert.That(sequence.ReturnObjectiveVisible, Is.False, "Check behind the case before giving the return objective.");
         Assert.That(glimpse.transform.position.z, Is.GreaterThan(9.2f), "The clerk exits through the service doorway.");
         Assert.That(ClerkPointVisible(camera, glimpse.transform, glimpse.transform.position + Vector3.up), Is.False);
 
@@ -133,6 +134,7 @@ public class InvisibleDoorArrivalTests
         Assert.That(cat.transform.position.z, Is.GreaterThan(7.8f));
         Assert.That(glimpse.activeSelf, Is.False);
         Assert.That(toy.Active, Is.False);
+        Assert.That(sequence.ReturnObjectiveVisible, Is.True, "The return objective appears after the empty rear is inspected.");
 
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(3.95f, 0f, 8.30f));
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(3.95f, 0f, 6.35f));
@@ -147,6 +149,7 @@ public class InvisibleDoorArrivalTests
         }
 
         Assert.That(toy.Active, Is.True, "Returning to the checkout should show the shelf assignment.");
+        Assert.That(sequence.ReturnObjectiveVisible, Is.False, "The shelf assignment replaces the return objective.");
         Assert.That(toy.ToyPosition.x, Is.GreaterThan(3f));
         Assert.That(toy.PickupHintVisible, Is.False);
         toy.TryComplete(cat.transform.position);
@@ -208,8 +211,13 @@ public class InvisibleDoorArrivalTests
 
         var first = GameObject.Find("Wet footprint 1");
         Assert.That(first, Is.Not.Null);
-        Assert.That(first.GetComponent<Renderer>().sharedMaterial.mainTexture, Is.Not.Null);
-        Vector3 viewport = camera.WorldToViewportPoint(first.transform.position);
+        var firstRenderer = first.GetComponent<Renderer>();
+        Assert.That(firstRenderer.sharedMaterial.mainTexture, Is.Not.Null);
+        Vector3 firstPosition = first.transform.position;
+        var footstepEmitter = sequence.transform.Find("Wet steps").GetComponent<AudioSource>();
+        Assert.That(footstepEmitter.spatialBlend, Is.EqualTo(1f));
+        Assert.That(footstepEmitter.transform.position, Is.EqualTo(firstPosition));
+        Vector3 viewport = camera.WorldToViewportPoint(firstPosition);
         Assert.That(viewport.z, Is.GreaterThan(0f));
         Assert.That(viewport.x, Is.InRange(0.05f, 0.95f));
         Assert.That(viewport.y, Is.InRange(0.05f, 0.95f));
@@ -237,13 +245,43 @@ public class InvisibleDoorArrivalTests
         Assert.That(sequence.FootstepPlayCount, Is.EqualTo(6));
         Assert.That(sequence.GuideCount, Is.EqualTo(alreadyFacingDoor ? 0 : 1));
         Assert.That(cat.InputSuppressed, Is.False);
+        Vector3 previousPosition = firstPosition;
         for (int index = 2; index <= 6; index++)
         {
             var mark = GameObject.Find($"Wet footprint {index}");
             Assert.That(mark, Is.Not.Null);
-            Assert.That(mark.transform.position.z, Is.GreaterThan(first.transform.position.z));
-            first = mark;
+            Assert.That(mark.transform.position.z, Is.GreaterThan(previousPosition.z));
+            Assert.That(mark.transform.position.x, Is.GreaterThan(previousPosition.x));
+            previousPosition = mark.transform.position;
         }
+
+        Assert.That(footstepEmitter.transform.position, Is.EqualTo(previousPosition));
+        Assert.That(Vector3.Distance(previousPosition, realClerk.transform.position),
+            Is.GreaterThan(Vector3.Distance(firstPosition, realClerk.transform.position)));
+        Vector3 aisleEye = new Vector3(previousPosition.x, 0.30f, 0.80f);
+        Assert.That(Physics.Linecast(aisleEye, previousPosition, out RaycastHit endCover), Is.True);
+        Assert.That(endCover.collider.name, Does.StartWith("Entrance shelf"),
+            "The end of the trail is hidden by the shelf from the aisle.");
+
+#if NEKO_TEST_VIDEO
+        camera.transform.LookAt(firstPosition);
+#endif
+        var fadeProperties = new MaterialPropertyBlock();
+        int tint = Shader.PropertyToID("_Color");
+        float originalAlpha = firstRenderer.sharedMaterial.GetColor(tint).a;
+        yield return WaitUntil(() =>
+        {
+            if (firstRenderer == null)
+                return false;
+
+            firstRenderer.GetPropertyBlock(fadeProperties);
+            float alpha = fadeProperties.GetColor(tint).a;
+            return !fadeProperties.isEmpty && alpha > 0f && alpha < originalAlpha;
+        }, "the first footprint to fade before it vanishes");
+        yield return WaitUntil(() => sequence.transform.Find("Wet footprint 6") == null, "the last footprint to disappear");
+        Assert.That(sequence.transform.Find("Wet footprint 1"), Is.Null);
+        Assert.That(sequence.FootprintCount, Is.EqualTo(6));
+        Assert.That(toy.IsComplete, Is.True);
 
         yield return WaitUntil(() => Mathf.Abs(leftDoor.position.x - closedLeft) < 0.02f, "the automatic door to close again");
         Assert.That(Object.FindFirstObjectByType<PatrolClock>(), Is.Null);

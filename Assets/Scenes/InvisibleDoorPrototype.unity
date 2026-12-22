@@ -2820,6 +2820,7 @@ MonoBehaviour:
   clerkWorkArm: {fileID: 9131}
   glimpse: {fileID: 9201}
   openingLine: {fileID: 2800000, guid: 3bb63e88fa1d463582d81ca006283365, type: 3}
+  returnObjective: {fileID: 2800000, guid: 694f8ead16c4487caac0b75251d0551b, type: 3}
   toyTask: {fileID: 9962}
   checkout: {fileID: 9101}
   leftDoor: {fileID: 9871}
