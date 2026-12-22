@@ -58,11 +58,12 @@ public sealed class TitleMenu : MonoBehaviour
         }
 
         // 試遊時にどの版を開いているか分かるよう、右下に控えめに版数を表示する。
+        // 開発版の右下に出る「Development Build」表示と重ならないよう、少し上に置く。
         const float versionWidth = 220f;
         const float versionHeight = 24f;
         var versionBounds = new Rect(
             Screen.width - versionWidth - 12f,
-            Screen.height - versionHeight - 8f,
+            Screen.height - versionHeight - 36f,
             versionWidth,
             versionHeight);
         var versionStyle = new GUIStyle(GUI.skin.label)
