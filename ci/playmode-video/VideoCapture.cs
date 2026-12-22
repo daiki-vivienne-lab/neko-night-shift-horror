@@ -113,6 +113,7 @@ public sealed class VideoCapture : MonoBehaviour
         {
             if (reviewCamera != null)
             {
+                RenderTexture.active = reviewTarget;
                 reviewCamera.Render();
                 RenderTexture.active = reviewTarget;
             }
@@ -139,18 +140,48 @@ public sealed class VideoCapture : MonoBehaviour
 
         var owner = new GameObject("Footprint review camera");
         owner.transform.SetParent(current.transform);
-        owner.transform.SetPositionAndRotation(new Vector3(-0.10f, 2.65f, -2.10f), Quaternion.Euler(90f, 0f, 0f));
-
         var view = owner.AddComponent<Camera>();
-        view.CopyFrom(player);
         view.enabled = false;
-        view.rect = new Rect(0f, 0f, 1f, 1f);
+        view.clearFlags = CameraClearFlags.SolidColor;
+        view.backgroundColor = player.backgroundColor;
+        view.cullingMask = player.cullingMask;
+        // Center on the trail between (-1.48, -2.35) and (1.28, -0.99) in XZ.
+        // Stay under the ceiling (Y=3.0 at its underside).
+        view.transform.SetPositionAndRotation(new Vector3(-0.10f, 2.65f, -1.67f),
+            Quaternion.LookRotation(Vector3.down, Vector3.forward));
         view.orthographic = true;
-        view.orthographicSize = 2.48f;
+        view.orthographicSize = 1.35f;
         view.nearClipPlane = 0.05f;
+        view.farClipPlane = 4f;
+        view.aspect = 1280f / 720f;
         current.reviewTarget = new RenderTexture(1280, 720, 24);
         view.targetTexture = current.reviewTarget;
         current.reviewCamera = view;
+    }
+
+    public static void CheckOverheadFootprints(Transform sequence)
+    {
+        Camera view = current.reviewCamera;
+        Debug.Log($"Footprint review camera: position={view.transform.position:F3}, forward={view.transform.forward:F3}, " +
+            $"ortho={view.orthographic}, size={view.orthographicSize:F3}, target={view.targetTexture.width}x{view.targetTexture.height}, " +
+            $"view={view.worldToCameraMatrix}, projection={view.projectionMatrix}");
+        if (!view.orthographic || Vector3.Dot(view.transform.forward, Vector3.down) < 0.999f)
+            throw new IOException("Footprint review camera is not facing straight down.");
+
+        for (int i = 1; i <= 6; i++)
+        {
+            Vector3 point = sequence.Find($"Wet footprint {i}").position;
+            Vector3 viewport = view.WorldToViewportPoint(point);
+            Ray ray = view.ViewportPointToRay(viewport);
+            bool seesFloor = Physics.Raycast(ray, out RaycastHit hit, view.farClipPlane)
+                && hit.collider.name == "Sales Floor";
+            Debug.Log($"Footprint review {i}: position={point:F3}, viewport={viewport:F3}, " +
+                $"first collider={hit.collider?.name}");
+            if (viewport.x < 0.1f || viewport.x > 0.9f || viewport.y < 0.1f || viewport.y > 0.9f ||
+                viewport.z < view.nearClipPlane || viewport.z > view.farClipPlane || !seesFloor)
+                throw new IOException($"Footprint {i} does not have a clear overhead view.");
+        }
+        File.WriteAllText(Path.Combine(current.directory, "footprint-overhead-preview"), current.frames.ToString());
     }
 
     public static void EndFootprintExcerpt()

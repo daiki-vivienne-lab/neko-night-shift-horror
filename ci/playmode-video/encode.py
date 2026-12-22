@@ -137,6 +137,14 @@ def export(source, output):
         dest = output / f"{source.name}-footprints-{view}.mp4"
         encode_part(selected, dest)
         print(f"{dest.name}: frames {start}..{end - 1}, {len(selected) / FPS:.2f}s")
+        if view == "overhead":
+            all_six = int((source / "footprint-overhead-preview").read_text())
+            if not start <= all_six < end - 1:
+                raise ValueError(f"Overhead review frame is outside the excerpt: {source.name}")
+            for index, label in ((all_six, "all-six"), (end - 1, "after-fade")):
+                still = output / f"{source.name}-footprints-{view}-{label}.png"
+                still.write_bytes(png(read_frame(frames[index])))
+                print(f"{still.name}: frame {index}")
 
 
 

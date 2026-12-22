@@ -227,16 +227,17 @@ public class InvisibleDoorArrivalTests
 #if NEKO_TEST_VIDEO
         if (!alreadyFacingDoor)
         {
-            yield return WaitUntil(() => sequence.FootprintCount >= 2, "the next first-person footprint");
-            // Peek around the shelf using the restored player controls, with no scripted camera turn.
-            float peekUntil = Time.time + 0.24f;
+            // Look down and move toward the open side of the checkout after input returns.
+            cat.Step(Vector2.zero, new Vector2(0f, -9f), Time.deltaTime);
+            var aisleDirection = new Vector2(cat.transform.right.x, cat.transform.forward.x);
+            float peekUntil = Time.time + 0.36f;
             while (Time.time < peekUntil)
             {
-                cat.Step(Vector2.right, Vector2.zero, Time.deltaTime);
+                cat.Step(aisleDirection, Vector2.zero, Time.deltaTime);
                 yield return null;
             }
-            yield return WaitUntil(() => sequence.FootprintCount >= 4, "the first-person trail excerpt");
-            yield return new WaitForSeconds(0.20f);
+            yield return WaitUntil(() => sequence.FootprintCount >= 5, "the first-person trail excerpt");
+            yield return new WaitForSeconds(0.30f);
             VideoCapture.EndFootprintExcerpt();
         }
         else
@@ -284,6 +285,8 @@ public class InvisibleDoorArrivalTests
             "The end of the trail is hidden by the shelf from the aisle.");
 
 #if NEKO_TEST_VIDEO
+        if (alreadyFacingDoor)
+            VideoCapture.CheckOverheadFootprints(sequence.transform);
         camera.transform.LookAt(firstPosition);
 #endif
         var fadeProperties = new MaterialPropertyBlock();
