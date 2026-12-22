@@ -2093,6 +2093,10 @@ MonoBehaviour:
   normalIntervalSeconds: 30
   neglectedIntervalSeconds: 12
   neglectDelaySeconds: 8
+  spawnOffsets:
+  - {x: -1.4, y: 0, z: 0.05}
+  - {x: 0, y: 0, z: 0}
+  - {x: 1.4, y: 0, z: -0.06}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

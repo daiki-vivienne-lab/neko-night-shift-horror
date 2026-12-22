@@ -13,6 +13,7 @@ public class StoreWalkTests
         yield return VideoCapture.Begin(nameof(CanWalkFromParkingLotThroughEntranceButNotThroughBackWall));
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
+        new ControlledAnomalyTime(Object.FindFirstObjectByType<PatrolClock>());
         var cat = Object.FindFirstObjectByType<CatController>();
         var door = Object.FindFirstObjectByType<AutoDoorAnomaly>();
         var body = cat.GetComponent<CharacterController>();

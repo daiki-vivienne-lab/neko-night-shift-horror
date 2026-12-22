@@ -27,6 +27,7 @@ public class ShiftSmokeTests
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Game"));
 
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         clock.ShiftDurationSeconds = 45f;
         var cat = Object.FindFirstObjectByType<CatController>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
@@ -43,6 +44,7 @@ public class ShiftSmokeTests
         cat.enabled = false;
 
         yield return WalkPatrol(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(fridge.clip.name, Is.EqualTo("FridgeHumAltered"));
         yield return FridgeSoundAnomalyTests.WalkToFridge(cat);
         Assert.That(cat.HandleRepairInput(true), Is.True);
@@ -53,6 +55,7 @@ public class ShiftSmokeTests
         // Go around the shelf ends before walking down the center aisle.
         yield return FridgeSoundAnomalyTests.WalkTo(cat, new Vector3(0f, 0f, 4.7f));
         yield return WalkPatrol(clock, cat);
+        yield return anomalyTime.BeginNext();
         ParkingLotLightAnomalyTests.MoveCat(cat, new Vector3(0f, 0f, -3.2f));
         cat.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         yield return AutoDoorAnomalyTests.WaitForDoor(door, AutoDoorAnomalyTests.OpenX);
@@ -62,6 +65,7 @@ public class ShiftSmokeTests
         AssertResolved(clock, 1);
 
         yield return WalkPatrol(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(outdoors.mute, Is.True);
         var safeArea = GameObject.Find("ParkingLotSafeArea");
         Assert.That(safeArea, Is.Not.Null);
@@ -115,7 +119,7 @@ public class ShiftSmokeTests
             Assert.That(marker.activeInHierarchy, Is.True, marker.name);
             yield return PatrolClockTests.WalkToPoint(cat, marker, 0.08f);
         }
-        Assert.That(clock.IsAnomalyActive, Is.True, "Patrol did not trigger its anomaly.");
+        Assert.That(clock.IsAnomalyActive, Is.False, "A patrol lap must not trigger an anomaly.");
     }
 
     private static void AssertResolved(PatrolClock clock, int phase)

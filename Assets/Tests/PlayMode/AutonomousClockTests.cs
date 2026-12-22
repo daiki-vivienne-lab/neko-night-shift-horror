@@ -49,6 +49,7 @@ public class AutonomousClockTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         var audio = fridge.GetComponent<AudioSource>();
@@ -60,6 +61,7 @@ public class AutonomousClockTests
         yield return new WaitForSeconds(0.75f);
         AssertClockRate(clock, startingMinute, startedAt);
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumAltered"));
         AssertClockRate(clock, startingMinute, startedAt);
 
@@ -89,6 +91,7 @@ public class AutonomousClockTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
@@ -97,6 +100,7 @@ public class AutonomousClockTests
         clock.ShiftDurationSeconds = 6f;
 
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumAltered"));
         yield return new WaitForSeconds(1f);

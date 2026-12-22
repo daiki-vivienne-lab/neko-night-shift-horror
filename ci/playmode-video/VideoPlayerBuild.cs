@@ -25,7 +25,7 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "MimicClerkTests.MimicRevealsOnlyWhenCatApproachesAndLooks",
                 "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
-                "PatrolClockTests.PatrolHighlightsNextPointAndRestartsAfterResolution",
+                "PatrolClockTests.PatrolKeepsCyclingIndependentlyOfAnomaly",
                 "PatrolAnomalyTests.PatrolAnomaliesResolveInOrderAndNoMoreAreScheduled",
                 "FridgeSoundAnomalyTests.FridgeCueAndFirstHintLeadToLeftPawRepair",
                 "AutoDoorAnomalyTests.DoorOpensAndClosesBeforeContinuousAbsenceResolvesAnomaly",
@@ -41,7 +41,8 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
                 "MonsterAttackTests.PunchRepelsAnAttackingMonsterAndStopsDamage",
                 "MonsterAttackTests.LethalAttackShowsGameOverInsteadOfDawn",
                 "ExpandedShiftSmokeTests.ExpandedShiftSurvivesAttackAndReachesDawn",
-                "ExpandedShiftSmokeTests.ExpandedShiftUnopposedAttackEndsInGameOver"
+                "ExpandedShiftSmokeTests.ExpandedShiftUnopposedAttackEndsInGameOver",
+                "SeededShiftPlayModeTests.SeededShiftReplaysAnomalyAndSpawnSequenceWithoutPatrolling"
             }
         };
         ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(filter));
