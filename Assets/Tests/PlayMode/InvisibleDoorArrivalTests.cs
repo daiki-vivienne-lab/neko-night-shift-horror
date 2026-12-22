@@ -180,6 +180,9 @@ public class InvisibleDoorArrivalTests
         float observedArrivalAt = Time.time;
         Assert.That(cat.InputSuppressed, Is.EqualTo(!alreadyFacingDoor));
         Assert.That(sequence.GuideCount, Is.EqualTo(alreadyFacingDoor ? 0 : 1));
+#if NEKO_TEST_VIDEO
+        VideoCapture.BeginFootprintExcerpt(camera, overhead: alreadyFacingDoor);
+#endif
 
         if (!alreadyFacingDoor)
         {
@@ -222,7 +225,24 @@ public class InvisibleDoorArrivalTests
         Assert.That(viewport.x, Is.InRange(0.05f, 0.95f));
         Assert.That(viewport.y, Is.InRange(0.05f, 0.95f));
 #if NEKO_TEST_VIDEO
-        yield return new WaitForSeconds(0.45f);
+        if (!alreadyFacingDoor)
+        {
+            yield return WaitUntil(() => sequence.FootprintCount >= 2, "the next first-person footprint");
+            // Peek around the shelf using the restored player controls, with no scripted camera turn.
+            float peekUntil = Time.time + 0.24f;
+            while (Time.time < peekUntil)
+            {
+                cat.Step(Vector2.right, Vector2.zero, Time.deltaTime);
+                yield return null;
+            }
+            yield return WaitUntil(() => sequence.FootprintCount >= 4, "the first-person trail excerpt");
+            yield return new WaitForSeconds(0.20f);
+            VideoCapture.EndFootprintExcerpt();
+        }
+        else
+        {
+            yield return new WaitForSeconds(0.45f);
+        }
         VideoCapture.MarkPreview();
 #endif
 
@@ -279,6 +299,13 @@ public class InvisibleDoorArrivalTests
             return !fadeProperties.isEmpty && alpha > 0f && alpha < originalAlpha;
         }, "the first footprint to fade before it vanishes");
         yield return WaitUntil(() => sequence.transform.Find("Wet footprint 6") == null, "the last footprint to disappear");
+#if NEKO_TEST_VIDEO
+        if (alreadyFacingDoor)
+        {
+            yield return new WaitForSeconds(0.25f);
+            VideoCapture.EndFootprintExcerpt();
+        }
+#endif
         Assert.That(sequence.transform.Find("Wet footprint 1"), Is.Null);
         Assert.That(sequence.FootprintCount, Is.EqualTo(6));
         Assert.That(toy.IsComplete, Is.True);

@@ -39,6 +39,10 @@ public sealed class VideoCapture : MonoBehaviour
     private string directory;
     private int frames;
     private int lastFrame = -1;
+    private int excerptStart = -1;
+    private string excerptView;
+    private Camera reviewCamera;
+    private RenderTexture reviewTarget;
     private const int Fps = 15;
     private const int Limit = 60 * Fps;
 
@@ -88,6 +92,7 @@ public sealed class VideoCapture : MonoBehaviour
         }
 
         File.WriteAllText(Path.Combine(directory, "result"), captureError ?? (passed ? "passed" : "failed"));
+        ReleaseReviewCamera();
         Destroy(pixels);
         Destroy(gameObject);
         current = null;
@@ -103,12 +108,69 @@ public sealed class VideoCapture : MonoBehaviour
         if (lastFrame >= 0 && Time.frameCount != lastFrame + 1)
             throw new IOException("Missed a rendered frame");
         lastFrame = Time.frameCount;
-        pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0, false);
+        RenderTexture previousTarget = RenderTexture.active;
+        try
+        {
+            if (reviewCamera != null)
+            {
+                reviewCamera.Render();
+                RenderTexture.active = reviewTarget;
+            }
+
+            pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0, false);
+        }
+        finally
+        {
+            RenderTexture.active = previousTarget;
+        }
         byte[] rgba = pixels.GetRawTextureData();
         using (var file = File.Create(Path.Combine(directory, $"{frames:D4}.rgba.gz")))
         using (var compressed = new GZipStream(file, System.IO.Compression.CompressionLevel.Fastest))
             compressed.Write(rgba, 0, rgba.Length);
         frames++;
+    }
+
+    public static void BeginFootprintExcerpt(Camera player, bool overhead)
+    {
+        current.excerptStart = current.frames;
+        current.excerptView = overhead ? "overhead" : "player";
+        if (!overhead)
+            return;
+
+        var owner = new GameObject("Footprint review camera");
+        owner.transform.SetParent(current.transform);
+        owner.transform.SetPositionAndRotation(new Vector3(-0.10f, 2.65f, -2.10f), Quaternion.Euler(90f, 0f, 0f));
+
+        var view = owner.AddComponent<Camera>();
+        view.CopyFrom(player);
+        view.enabled = false;
+        view.rect = new Rect(0f, 0f, 1f, 1f);
+        view.orthographic = true;
+        view.orthographicSize = 2.48f;
+        view.nearClipPlane = 0.05f;
+        current.reviewTarget = new RenderTexture(1280, 720, 24);
+        view.targetTexture = current.reviewTarget;
+        current.reviewCamera = view;
+    }
+
+    public static void EndFootprintExcerpt()
+    {
+        File.WriteAllText(Path.Combine(current.directory, "footprint-excerpt"),
+            $"{current.excerptView} {current.excerptStart} {current.frames}");
+        current.ReleaseReviewCamera();
+    }
+
+    private void ReleaseReviewCamera()
+    {
+        if (reviewCamera == null)
+            return;
+
+        reviewCamera.targetTexture = null;
+        Destroy(reviewCamera.gameObject);
+        reviewCamera = null;
+        reviewTarget.Release();
+        Destroy(reviewTarget);
+        reviewTarget = null;
     }
 
     public static void MarkPreview()
