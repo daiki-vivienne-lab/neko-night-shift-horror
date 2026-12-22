@@ -22,6 +22,7 @@ public class VideoPlayerBuild : ITestPlayerBuildModifier, IPostBuildCleanup
             testNames = new[]
             {
                 "TitleTransitionTests.StartGameFromTitleActivatesGameScene",
+                "TitleTransitionTests.TitleShowsBuildVersion",
                 "MimicClerkTests.MimicRevealsOnlyWhenCatApproachesAndLooks",
                 "StoreWalkTests.CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
                 "CatControllerTests.CatCanWalkUnderShelfAndStopsAtBackWall",
