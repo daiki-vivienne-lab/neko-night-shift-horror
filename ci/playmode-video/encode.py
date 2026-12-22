@@ -17,6 +17,8 @@ TESTS = (
     "StartGameFromTitleActivatesGameScene",
     "MimicRevealsOnlyWhenCatApproachesAndLooks",
     "EarlyArrivalDoesNotSkipTheOpeningOrSpawnTheClerkInView",
+    "DoorGuidesOnceAndFirstFootprintRestoresControl",
+    "DoorKeepsExistingGazeAndToyDoesNotRequireFollowingFootprints",
     "CanWalkFromParkingLotThroughEntranceButNotThroughBackWall",
     "CatCanWalkUnderShelfAndStopsAtBackWall",
     "PatrolHighlightsNextPointAndRestartsAfterResolution",
@@ -122,6 +124,28 @@ def export(source, output):
         encode_part(part, dest)
         print(f"{dest.name}: frames {start}..{start + len(part) - 1}, {len(part) / FPS:.2f}s")
     (output / (source.name + ".png")).write_bytes(png(preview))
+    excerpt = source / "footprint-excerpt"
+    if excerpt.exists():
+        view, start_text, end_text = excerpt.read_text().split()
+        start, end = int(start_text), int(end_text)
+        if view not in ("player", "overhead") or not (0 <= start < end <= len(frames)) or not (2 <= end - start <= PART):
+            raise ValueError(f"Invalid footprint excerpt: {source.name}")
+        selected = frames[start:end]
+        signatures = {hashlib.sha256(read_frame(frame)).digest() for frame in selected[::3]}
+        if len(signatures) < 2:
+            raise ValueError(f"Static footprint excerpt: {source.name}")
+        dest = output / f"{source.name}-footprints-{view}.mp4"
+        encode_part(selected, dest)
+        print(f"{dest.name}: frames {start}..{end - 1}, {len(selected) / FPS:.2f}s")
+        if view == "overhead":
+            all_six = int((source / "footprint-overhead-preview").read_text())
+            if not start <= all_six < end - 1:
+                raise ValueError(f"Overhead review frame is outside the excerpt: {source.name}")
+            for index, label in ((all_six, "all-six"), (end - 1, "after-fade")):
+                still = output / f"{source.name}-footprints-{view}-{label}.png"
+                still.write_bytes(png(read_frame(frames[index])))
+                print(f"{still.name}: frame {index}")
+
 
 
 if __name__ == "__main__":
