@@ -3,6 +3,9 @@ using UnityEngine.SceneManagement;
 
 public sealed class TitleMenu : MonoBehaviour
 {
+    // 版数はプロジェクト設定（bundleVersion）から自動取得する。手書きの複製文字列は持たない。
+    public static string VersionText => $"ver. {Application.version}";
+
     private void OnGUI()
     {
         const float width = 180f;
@@ -18,6 +21,21 @@ public sealed class TitleMenu : MonoBehaviour
         {
             StartMimicPrototype();
         }
+
+        // 試遊時にどの版を開いているか分かるよう、右下に控えめに版数を表示する。
+        const float versionWidth = 160f;
+        const float versionHeight = 24f;
+        var versionBounds = new Rect(
+            Screen.width - versionWidth - 12f,
+            Screen.height - versionHeight - 8f,
+            versionWidth,
+            versionHeight);
+        var versionStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleRight,
+            fontSize = 14,
+        };
+        GUI.Label(versionBounds, VersionText, versionStyle);
     }
 
     public void StartMimicPrototype()
