@@ -51,7 +51,22 @@ public class TitleTransitionTests
 
         // 版数はプロジェクト設定から自動取得され、手書き文字列と食い違わないこと。
         Assert.That(Application.version, Is.Not.Null.And.Not.Empty);
-        Assert.That(TitleMenu.VersionText, Is.EqualTo($"ver. {Application.version}"));
+        Assert.That(TitleMenu.VersionText, Does.StartWith($"ver. {Application.version}"));
+
+        // CI が刻んだビルド元コミットがある場合は、短いIDが表示文字列に含まれること。
+        // 刻印が無いローカル実行では、版数のみの表示であること。
+        var stamp = Resources.Load<TextAsset>("BuildCommit");
+        if (stamp != null)
+        {
+            var expectedId = stamp.text.Trim().Substring(0, 7).ToLowerInvariant();
+            Assert.That(TitleMenu.BuildCommitId, Is.EqualTo(expectedId));
+            Assert.That(TitleMenu.VersionText, Does.Contain($"({expectedId})"));
+        }
+        else
+        {
+            Assert.That(TitleMenu.BuildCommitId, Is.Empty);
+            Assert.That(TitleMenu.VersionText, Is.EqualTo($"ver. {Application.version}"));
+        }
 
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1f);

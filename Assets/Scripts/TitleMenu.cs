@@ -4,7 +4,42 @@ using UnityEngine.SceneManagement;
 public sealed class TitleMenu : MonoBehaviour
 {
     // 版数はプロジェクト設定（bundleVersion）から自動取得する。手書きの複製文字列は持たない。
-    public static string VersionText => $"ver. {Application.version}";
+    // ビルド元コミットは CI が Assets/Resources/BuildCommit.txt に自動で刻む（手動更新不要）。
+    // 刻印が無いローカルビルドでは版数のみ表示する。
+    private static string cachedBuildCommitId;
+
+    public static string BuildCommitId => cachedBuildCommitId ??= LoadBuildCommitId();
+
+    public static string VersionText => string.IsNullOrEmpty(BuildCommitId)
+        ? $"ver. {Application.version}"
+        : $"ver. {Application.version} ({BuildCommitId})";
+
+    private static string LoadBuildCommitId()
+    {
+        var stamp = Resources.Load<TextAsset>("BuildCommit");
+        if (stamp == null)
+        {
+            return string.Empty;
+        }
+
+        var raw = stamp.text.Trim();
+        if (raw.Length < 7)
+        {
+            return string.Empty;
+        }
+
+        var shortId = raw.Substring(0, 7).ToLowerInvariant();
+        foreach (var c in shortId)
+        {
+            var isHex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+            if (!isHex)
+            {
+                return string.Empty;
+            }
+        }
+
+        return shortId;
+    }
 
     private void OnGUI()
     {
@@ -23,7 +58,7 @@ public sealed class TitleMenu : MonoBehaviour
         }
 
         // 試遊時にどの版を開いているか分かるよう、右下に控えめに版数を表示する。
-        const float versionWidth = 160f;
+        const float versionWidth = 220f;
         const float versionHeight = 24f;
         var versionBounds = new Rect(
             Screen.width - versionWidth - 12f,

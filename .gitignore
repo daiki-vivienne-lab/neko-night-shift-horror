@@ -136,3 +136,7 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# CI が自動生成するビルド元コミットの刻印（手動コミットしない）
+/Assets/Resources/BuildCommit.txt
+/Assets/Resources/BuildCommit.txt.meta
