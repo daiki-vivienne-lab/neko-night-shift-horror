@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 public class CustomerEncounterSceneTests
 {
     private static readonly Vector3 Concealed = new(-2.2f, 0f, 6.65f);
-    private static readonly Vector3 Exposed = new(-3.85f, 0f, 4.4f);
+    private static readonly Vector3 Exposed = new(-4.2f, 0f, 4.4f);
 
     private CustomerEncounterScene scene;
     private CatController cat;
@@ -173,12 +173,21 @@ public class CustomerEncounterSceneTests
     private IEnumerator CastInClerkSight()
     {
         yield return Walk(new Vector3(1.6f, 0f, 4.4f));
+        // Stay far enough into the west aisle that Walk's stopping tolerance
+        // cannot leave the camera aiming through the corner of the shelf.
         yield return Walk(Exposed);
         Aim(scene.Monster, 0.80f);
-        Assert.That(scene.IsSeenByClerk(), Is.True);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.65f);
 #endif
+        Assert.That(scene.State.Phase, Is.EqualTo(EncounterPhase.Observing));
+        Assert.That(scene.IsSeenByClerk(), Is.True);
+        Physics.SyncTransforms();
+        Transform camera = Camera.main.transform;
+        float targetDistance = Vector3.Distance(camera.position, scene.Monster.position + Vector3.up * 0.80f);
+        bool hitTarget = Physics.Raycast(camera.position, camera.forward, out RaycastHit hit, targetDistance);
+        Assert.That(hitTarget ? hit.transform : null, Is.EqualTo(scene.Monster),
+            $"The monster should be the first collider from {camera.position:F3}. Hit: {hit.collider?.name ?? "nothing"}.");
         Assert.That(scene.HandleMagicInput(true), Is.EqualTo(MagicResult.SpottedByClerk));
         Assert.That(scene.State.Phase, Is.EqualTo(EncounterPhase.CaughtOutside));
         Assert.That(scene.CurrentCue, Is.EqualTo(CustomerEncounterScene.Cue.Return));
