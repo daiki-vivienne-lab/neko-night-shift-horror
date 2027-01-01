@@ -17,6 +17,7 @@ public class AutoDoorAnomalyTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var door = Object.FindFirstObjectByType<AutoDoorAnomaly>();
         cat.enabled = false;
@@ -33,6 +34,7 @@ public class AutoDoorAnomalyTests
         yield return WaitForDoor(door, ClosedX);
 
         yield return ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX));
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
@@ -41,6 +43,7 @@ public class AutoDoorAnomalyTests
         yield return ParkingLotLightAnomalyTests.WaitForResolution(clock, 0);
         Assert.That(clock.IsAnomalyResolved(0), Is.True);
         yield return ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(door.transform.localPosition.x, Is.EqualTo(ClosedX).Within(0.01f));
 

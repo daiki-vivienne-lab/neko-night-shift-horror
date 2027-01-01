@@ -15,6 +15,7 @@ public class DawnEndingTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         clock.ShiftDurationSeconds = 17f;
         var cat = Object.FindFirstObjectByType<CatController>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
@@ -30,6 +31,7 @@ public class DawnEndingTests
         for (int phase = 0; phase < 2; phase++)
         {
             yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+            yield return anomalyTime.BeginNext();
             if (phase == 0)
             {
                 ParkingLotLightAnomalyTests.MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
@@ -39,6 +41,7 @@ public class DawnEndingTests
         }
 
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(clock.IsDawn, Is.False);
         Assert.That(storeLight.intensity, Is.EqualTo(nightIntensity));

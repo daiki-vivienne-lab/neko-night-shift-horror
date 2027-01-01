@@ -15,6 +15,7 @@ public class ExpandedShiftSmokeTests
 #endif
         yield return StartShift();
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var employee = Object.FindFirstObjectByType<StoreEmployee>();
         var spawner = Object.FindFirstObjectByType<MonsterSpawner>();
@@ -23,8 +24,9 @@ public class ExpandedShiftSmokeTests
         var ending = Object.FindFirstObjectByType<DawnEnding>();
         var feedback = cat.GetComponent<CatPunchFeedback>();
         clock.ShiftDurationSeconds = 30f; // Keep this review clip below the 60-second limit.
+        spawner.UseSeed(ControlledAnomalyTime.InOrderSeed);
         int initialMinute = clock.MinuteOfShift;
-        Assert.That(spawner.CurrentInterval, Is.EqualTo(30d));
+        Assert.That(spawner.CurrentInterval, Is.InRange(27d, 33d));
         Assert.That(clock.IsAnomalyActive, Is.False);
         var normalHum = audio.clip;
 
@@ -34,9 +36,9 @@ public class ExpandedShiftSmokeTests
             Assert.That(marker.activeInHierarchy, Is.True, marker.name);
             yield return PatrolClockTests.WalkToPoint(cat, marker, 0.08f);
         }
-        Assert.That(clock.IsAnomalyActive, Is.True);
+        yield return anomalyTime.BeginNext();
         Assert.That(audio.clip.name, Is.EqualTo("FridgeHumAltered"));
-        Assert.That(spawner.CurrentInterval, Is.EqualTo(30d));
+        Assert.That(spawner.CurrentInterval, Is.InRange(27d, 33d));
         float anomalyStarted = Time.time;
 
         // Observe the approach from the cat's camera. The test positions the cat without input.
@@ -45,13 +47,14 @@ public class ExpandedShiftSmokeTests
         yield return new WaitForSeconds(6f);
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(clock.IsAnomalyResolved(0), Is.False);
-        Assert.That(spawner.CurrentInterval, Is.EqualTo(30d));
+        Assert.That(spawner.CurrentInterval, Is.InRange(27d, 33d));
         Assert.That(spawner.GetComponentInChildren<MonsterApproach>(), Is.Null);
         Assert.That(clock.MinuteOfShift, Is.GreaterThan(initialMinute));
 
-        yield return WaitUntil(() => spawner.CurrentInterval == 12d, 3f, "Neglect did not shorten spawning.");
+        yield return WaitUntil(() => spawner.IsAccelerated, 3f, "Neglect did not shorten spawning.");
         Assert.That(Time.time - anomalyStarted, Is.EqualTo(8f).Within(0.7f));
-        yield return WaitUntil(() => spawner.GetComponentInChildren<MonsterApproach>() != null, 5f,
+        Assert.That(spawner.CurrentInterval, Is.InRange(10.8d, 13.2d));
+        yield return WaitUntil(() => spawner.GetComponentInChildren<MonsterApproach>() != null, 6f,
             "No monster spawned after neglect.");
         var monster = spawner.GetComponentInChildren<MonsterApproach>();
         Assert.That(monster.Target, Is.SameAs(employee));
@@ -79,7 +82,7 @@ public class ExpandedShiftSmokeTests
         yield return null; // Give the spawner its LateUpdate after resolution.
         Assert.That(clock.IsDawn, Is.False);
         Assert.That(audio.clip, Is.SameAs(normalHum));
-        Assert.That(spawner.CurrentInterval, Is.EqualTo(30d));
+        Assert.That(spawner.CurrentInterval, Is.InRange(27d, 33d));
         Assert.That(spawner.GetComponentsInChildren<MonsterApproach>(), Is.Empty);
         Assert.That(employee.CurrentHp, Is.EqualTo(hpAtRepel));
 
@@ -109,12 +112,14 @@ public class ExpandedShiftSmokeTests
 #endif
         yield return StartShift();
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var employee = Object.FindFirstObjectByType<StoreEmployee>();
         var spawner = Object.FindFirstObjectByType<MonsterSpawner>();
         var ending = Object.FindFirstObjectByType<DawnEnding>();
         clock.ShiftDurationSeconds = 29f;
         float nominalDawn = Time.time + clock.ShiftDurationSeconds;
+        spawner.UseSeed(ControlledAnomalyTime.InOrderSeed);
         spawner.SetTiming(1f, 0.5f, 8f);
         Assert.That(employee.CurrentHp, Is.EqualTo(100));
         Color nightSky = Camera.main.backgroundColor;

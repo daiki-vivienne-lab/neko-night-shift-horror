@@ -14,10 +14,11 @@ public class PatrolAnomalyTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         cat.enabled = false;
 
-        for (int phase = 0; phase < PatrolProgress.FinalPhase; phase++)
+        for (int phase = 0; phase < 3; phase++)
         {
             Assert.That(clock.IsAnomalyActive, Is.False);
             Assert.That(clock.TryResolveAnomaly(), Is.False);
@@ -28,7 +29,9 @@ public class PatrolAnomalyTests
                 yield return PatrolClockTests.WalkToPoint(cat, marker, 0.1f);
             }
 
-            Assert.That(clock.IsAnomalyActive, Is.True);
+            Assert.That(clock.IsAnomalyActive, Is.False);
+            yield return anomalyTime.BeginNext();
+            Assert.That(clock.ActiveAnomalyIndex, Is.EqualTo(phase));
             Assert.That(clock.IsAnomalyResolved(phase), Is.False);
             if (phase == 0)
             {
@@ -67,14 +70,14 @@ public class PatrolAnomalyTests
         int minuteAfterFinalResolution = clock.MinuteOfShift;
         var firstPoint = clock.transform.Find("PatrolPoint1");
         ParkingLotLightAnomalyTests.MoveCat(cat, firstPoint.position);
+        anomalyTime.Advance(60);
         yield return new WaitForSeconds(1f);
         Assert.That(clock.MinuteOfShift, Is.GreaterThan(minuteAfterFinalResolution));
         Assert.That(clock.IsDawn, Is.False);
         Assert.That(clock.IsAnomalyActive, Is.False);
         var finishedDoor = Object.FindFirstObjectByType<AutoDoorAnomaly>();
         Assert.That(finishedDoor.CanResolve(cat.transform.position), Is.False);
-        for (int point = 1; point <= PatrolProgress.PointCount; point++)
-            Assert.That(clock.transform.Find($"PatrolPoint{point}").gameObject.activeSelf, Is.False);
+        Assert.That(clock.transform.Find("PatrolPoint2").gameObject.activeSelf, Is.True);
         cat.enabled = true;
     }
 }

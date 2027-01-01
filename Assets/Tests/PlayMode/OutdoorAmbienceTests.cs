@@ -16,6 +16,7 @@ public class OutdoorAmbienceTests
         var cat = Object.FindFirstObjectByType<CatController>();
         cat.enabled = false;
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
         var ambience = Object.FindFirstObjectByType<ParkingLotLightAnomaly>().GetComponent<AudioSource>();
         Assert.That(ambience.clip.name, Is.EqualTo("ParkingLotWind"));
@@ -46,6 +47,7 @@ public class OutdoorAmbienceTests
         for (int phase = 0; phase < 2; phase++)
         {
             yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+            yield return anomalyTime.BeginNext();
             if (phase == 0)
             {
                 ParkingLotLightAnomalyTests.MoveCat(cat, fridge.transform.position + Vector3.back * 0.5f);
@@ -58,6 +60,7 @@ public class OutdoorAmbienceTests
         var fridgeClip = fridgeAudio.clip;
         bool fridgeMuted = fridgeAudio.mute;
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         ParkingLotLightAnomalyTests.MoveCat(cat, outside);
         yield return new WaitForSeconds(0.2f);
         Assert.That(clock.IsAnomalyResolved(2), Is.False);

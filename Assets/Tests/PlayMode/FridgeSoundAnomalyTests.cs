@@ -16,6 +16,7 @@ public class FridgeSoundAnomalyTests
 #endif
         yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
         var clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         var feedback = cat.GetComponent<CatPunchFeedback>();
         var fridge = Object.FindFirstObjectByType<FridgeSoundAnomaly>();
@@ -52,7 +53,8 @@ public class FridgeSoundAnomalyTests
             var marker = clock.transform.Find($"PatrolPoint{point}").gameObject;
             yield return PatrolClockTests.WalkToPoint(cat, marker, 0.1f);
         }
-        Assert.That(clock.IsAnomalyActive, Is.True);
+        Assert.That(clock.IsAnomalyActive, Is.False, "Patrol alone does not start the anomaly.");
+        yield return anomalyTime.BeginNext();
         var altered = audio.clip;
         Assert.That(altered.name, Is.EqualTo("FridgeHumAltered"));
         Assert.That(altered, Is.Not.SameAs(normal));
@@ -135,6 +137,7 @@ public class FridgeSoundAnomalyTests
 
         int repairedAlertCount = fridge.AlertPlayCount;
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         yield return new WaitForSeconds(1.7f);
         Assert.That(fridge.AlertEnabled, Is.False);
         Assert.That(fridge.AlertPlayCount, Is.EqualTo(repairedAlertCount));

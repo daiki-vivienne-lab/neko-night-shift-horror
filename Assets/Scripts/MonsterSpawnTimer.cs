@@ -5,10 +5,13 @@ internal sealed class MonsterSpawnTimer
     private readonly double normalInterval;
     private readonly double neglectedInterval;
     private readonly double neglectDelay;
+    private readonly Func<double> nextMultiplier;
+    private double intervalMultiplier;
     private double sinceSpawn;
     private double activeAnomalyTime;
 
-    internal MonsterSpawnTimer(double normalInterval, double neglectedInterval, double neglectDelay)
+    internal MonsterSpawnTimer(double normalInterval, double neglectedInterval, double neglectDelay,
+        Func<double> nextMultiplier = null)
     {
         if (normalInterval <= 0)
             throw new ArgumentOutOfRangeException(nameof(normalInterval));
@@ -20,9 +23,12 @@ internal sealed class MonsterSpawnTimer
         this.normalInterval = normalInterval;
         this.neglectedInterval = neglectedInterval;
         this.neglectDelay = neglectDelay;
+        this.nextMultiplier = nextMultiplier;
+        intervalMultiplier = nextMultiplier?.Invoke() ?? 1d;
     }
 
-    internal double CurrentInterval => activeAnomalyTime >= neglectDelay ? neglectedInterval : normalInterval;
+    internal bool IsAccelerated => activeAnomalyTime >= neglectDelay;
+    internal double CurrentInterval => (IsAccelerated ? neglectedInterval : normalInterval) * intervalMultiplier;
 
     internal bool Tick(double deltaSeconds, bool anomalyActive)
     {
@@ -32,6 +38,7 @@ internal sealed class MonsterSpawnTimer
             return false;
 
         sinceSpawn = 0d;
+        intervalMultiplier = nextMultiplier?.Invoke() ?? 1d;
         return true;
     }
 }

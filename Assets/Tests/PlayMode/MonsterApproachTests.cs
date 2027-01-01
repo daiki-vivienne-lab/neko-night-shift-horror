@@ -17,6 +17,7 @@ public class MonsterApproachTests
         var employee = Object.FindFirstObjectByType<StoreEmployee>();
         var clock = Object.FindFirstObjectByType<PatrolClock>();
         Assert.That(clock.IsAnomalyActive, Is.False);
+        spawner.UseSeed(ControlledAnomalyTime.InOrderSeed);
         spawner.SetTiming(3.5f, 1.2f, 0.55f);
         float baselineStarted = Time.time;
 #if NEKO_TEST_VIDEO
@@ -49,12 +50,15 @@ public class MonsterApproachTests
         spawner = Object.FindFirstObjectByType<MonsterSpawner>();
         employee = Object.FindFirstObjectByType<StoreEmployee>();
         clock = Object.FindFirstObjectByType<PatrolClock>();
+        var anomalyTime = new ControlledAnomalyTime(clock);
         var cat = Object.FindFirstObjectByType<CatController>();
         clock.ShiftDurationSeconds = 5f;
+        spawner.UseSeed(ControlledAnomalyTime.InOrderSeed);
         spawner.SetTiming(3.5f, 1.2f, 0.55f);
         float neglectStarted = Time.time;
 
         yield return ParkingLotLightAnomalyTests.ReachPatrolPoints(clock, cat);
+        yield return anomalyTime.BeginNext();
         Assert.That(clock.IsAnomalyActive, Is.True);
         Assert.That(clock.IsAnomalyResolved(0), Is.False);
 #if NEKO_TEST_VIDEO
