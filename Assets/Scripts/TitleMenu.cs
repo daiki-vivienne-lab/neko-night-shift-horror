@@ -7,6 +7,12 @@ public sealed class TitleMenu : MonoBehaviour
     // ビルド元コミットは CI が Assets/Resources/BuildCommit.txt に自動で刻む（手動更新不要）。
     // 刻印が無いローカルビルドでは版数のみ表示する。
     private static string cachedBuildCommitId;
+    private Texture2D encounterMessages;
+
+    private void Awake()
+    {
+        encounterMessages = Resources.Load<Texture2D>("T24EncounterMessages");
+    }
 
     public static string BuildCommitId => cachedBuildCommitId ??= LoadBuildCommitId();
 
@@ -63,6 +69,17 @@ public sealed class TitleMenu : MonoBehaviour
             StartDoorPrototype();
         }
 
+        bounds.y += height + 8f;
+        if (GUI.Button(bounds, encounterMessages == null ? "来店の試作" : string.Empty))
+        {
+            StartCustomerEncounter();
+        }
+        if (encounterMessages != null)
+        {
+            var label = new Rect(bounds.x + 15f, bounds.y + 5f, 150f, 38f);
+            GUI.DrawTextureWithTexCoords(label, encounterMessages, new Rect(0.355f, 6f / 7f, 0.29f, 1f / 7f));
+        }
+
         // 試遊時にどの版を開いているか分かるよう、右下に控えめに版数を表示する。
         // 開発版の右下に出る「Development Build」表示と重ならないよう、少し上に置く。
         const float versionWidth = 220f;
@@ -83,6 +100,11 @@ public sealed class TitleMenu : MonoBehaviour
     public void StartDoorPrototype()
     {
         SceneManager.LoadScene("InvisibleDoorPrototype");
+    }
+
+    public void StartCustomerEncounter()
+    {
+        SceneManager.LoadScene("CustomerEncounterPrototype");
     }
 
     public void StartMimicPrototype()
