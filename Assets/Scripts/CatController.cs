@@ -22,6 +22,17 @@ public sealed class CatController : MonoBehaviour
     private float verticalSpeed;
     private float stepPhase;
 
+    internal bool InputSuppressed { get; set; }
+
+    internal void PointView(Vector3 direction)
+    {
+        Vector3 flat = Vector3.ProjectOnPlane(direction, Vector3.up);
+        if (flat.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(flat);
+        pitch = Mathf.Clamp(-Mathf.Atan2(direction.y, flat.magnitude) * Mathf.Rad2Deg, -80f, 80f);
+        view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+    }
+
     private void Awake()
     {
         body = GetComponent<CharacterController>();
@@ -46,6 +57,9 @@ public sealed class CatController : MonoBehaviour
             SetCursorLocked(false);
         else if (Input.GetMouseButtonDown(0))
             SetCursorLocked(true);
+
+        if (InputSuppressed)
+            return;
 
         Vector2 look = Cursor.lockState == CursorLockMode.Locked
             ? new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"))
@@ -98,6 +112,9 @@ public sealed class CatController : MonoBehaviour
 
     internal void Step(Vector2 movement, Vector2 look, float deltaTime)
     {
+        if (InputSuppressed)
+            return;
+
         transform.Rotate(0f, look.x * MouseSensitivity, 0f);
         pitch = Mathf.Clamp(pitch - look.y * MouseSensitivity, -80f, 80f);
         view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
