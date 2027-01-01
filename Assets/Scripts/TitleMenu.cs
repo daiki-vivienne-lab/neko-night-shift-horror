@@ -57,6 +57,12 @@ public sealed class TitleMenu : MonoBehaviour
             StartMimicPrototype();
         }
 
+        bounds.y += height + 8f;
+        if (GUI.Button(bounds, "足跡の試作"))
+        {
+            StartDoorPrototype();
+        }
+
         // 試遊時にどの版を開いているか分かるよう、右下に控えめに版数を表示する。
         // 開発版の右下に出る「Development Build」表示と重ならないよう、少し上に置く。
         const float versionWidth = 220f;
@@ -72,6 +78,11 @@ public sealed class TitleMenu : MonoBehaviour
             fontSize = 14,
         };
         GUI.Label(versionBounds, VersionText, versionStyle);
+    }
+
+    public void StartDoorPrototype()
+    {
+        SceneManager.LoadScene("InvisibleDoorPrototype");
     }
 
     public void StartMimicPrototype()
