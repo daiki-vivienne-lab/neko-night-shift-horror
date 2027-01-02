@@ -49,6 +49,12 @@ public sealed class NightPrototypeSceneTests
         Assert.That(scene.HasAudibleSteps(1), Is.False);
         Assert.That(scene.CustomerBody(1).Find("Contact shadow").localPosition.x, Is.LessThan(0f));
         Assert.That(scene.CustomerBody(0).gameObject.activeSelf, Is.False);
+        Physics.SyncTransforms();
+        Vector3 clerkEye = scene.Clerk.position + Vector3.up * 1.36f;
+        Assert.That(Physics.Linecast(clerkEye, eye.transform.position, out RaycastHit cover), Is.True);
+        Assert.That(cover.collider.name, Is.EqualTo("Shelf cover"));
+        Vector3 behindClerk = clerkEye - scene.Clerk.forward;
+        Assert.That(scene.Perceive(behindClerk, behindClerk), Is.EqualTo(ClerkPerception.None));
         // This point is north of the shelf. Wait for a visitor visible around
         // its east corner while the clerk sees neither the caster nor the impact.
         NightMagicOutcome concealed = default;
