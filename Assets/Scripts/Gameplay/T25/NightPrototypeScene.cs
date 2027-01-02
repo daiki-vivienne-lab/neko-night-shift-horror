@@ -13,6 +13,7 @@ public sealed class NightPrototypeScene : MonoBehaviour
     private static readonly Vector3 RegisterQueue = new(-3.1f, 0f, 3.95f);
     private static readonly Vector3 ShelfCustomer = new(-1.85f, 0f, 4.65f);
     private static readonly Vector3 EastAisle = new(1.45f, 0f, 4.7f);
+    private static readonly Vector3 EntryPursuitAisle = new(1.9f, 0f, 3.4f);
     private static readonly CustomerKind[] ArrivalOrder = {
         CustomerKind.Normal, CustomerKind.Monster, CustomerKind.Monster, CustomerKind.Monster,
         CustomerKind.Normal, CustomerKind.Monster, CustomerKind.Normal, CustomerKind.Monster
@@ -28,6 +29,7 @@ public sealed class NightPrototypeScene : MonoBehaviour
         internal float Traveled;
         internal float Hold;
         internal bool Hunting;
+        internal bool ApproachingThroughAisle;
         internal float Scare;
     }
 
@@ -175,8 +177,9 @@ public sealed class NightPrototypeScene : MonoBehaviour
             cat.InputSuppressed = true;
             foreach (Customer customer in customers)
             {
-                if (customer.State.Kind == CustomerKind.Monster && customer.Root.position.z > 0.65f)
-                    customer.Hunting = true;
+                if (customer.State.IsActive && customer.State.Kind == CustomerKind.Monster &&
+                    customer.Root.position.z > 0.65f)
+                    StartEjectionPursuit(customer);
             }
         }
         return lastMagic;
@@ -256,6 +259,17 @@ public sealed class NightPrototypeScene : MonoBehaviour
 
     private static bool HasTell(NightCustomerState state, CustomerTell tells) => (state.Tells & tells) != 0;
 
+    private static void StartEjectionPursuit(Customer customer)
+    {
+        if (customer.Hunting)
+            return;
+
+        customer.Hunting = true;
+        // New arrivals approach from the sales aisle. A straight line from
+        // the threshold can intercept the clerk on the way out with the cat.
+        customer.ApproachingThroughAisle = customer.Root.position.z < 2.4f;
+    }
+
     private void UpdateCustomer(Customer customer, float dt)
     {
         if (!customer.State.IsActive || customer == carryingCustomer || State.Phase != NightPhase.Running)
@@ -263,15 +277,26 @@ public sealed class NightPrototypeScene : MonoBehaviour
         Vector3 before = customer.Root.position;
         if (customer.Hunting)
         {
-            if (Move(customer.Root, clerk.position, 0.30f, dt, 0.62f))
+            if (Vector3.Distance(customer.Root.position, clerk.position) <= 0.62f)
+            {
                 logic.MarkMonsterReachedClerk(customer.State.Id);
+            }
+            else if (customer.ApproachingThroughAisle)
+            {
+                if (Move(customer.Root, EntryPursuitAisle, 0.30f, dt))
+                    customer.ApproachingThroughAisle = false;
+            }
+            else
+            {
+                Move(customer.Root, clerk.position, 0.30f, dt, 0.62f);
+            }
         }
         else
         {
             Shop(customer, dt);
             if (customer.State.Kind == CustomerKind.Monster && State.CatLocation != CatLocation.Inside &&
                 customer.Root.position.z > 0.65f)
-                customer.Hunting = true;
+                StartEjectionPursuit(customer);
         }
         customer.Traveled += Vector3.Distance(before, customer.Root.position);
         if (customer.Traveled >= 0.62f)

@@ -158,24 +158,44 @@ public sealed class NightPrototypeSceneTests
         Assert.That(scene.State.LastEjectionReason, Is.EqualTo(EjectionReason.ClerkGaugeFull));
         Assert.That(scene.Carrier, Is.EqualTo(scene.Clerk));
         Assert.That(scene.State.Experience, Is.EqualTo(20), "The full-gauge cast must not repel its target.");
+        NightCustomerState attacker = null;
+        foreach (NightCustomerState visitor in scene.State.Customers)
+        {
+            if (visitor.Kind == CustomerKind.Monster && visitor.IsActive)
+                attacker = visitor;
+        }
+        Assert.That(attacker, Is.Not.Null, "The full-gauge cast leaves a live monster in the store.");
+        Vector3 beforePickup = scene.CustomerBody(attacker.Id).position;
         yield return Until(() => scene.IsCarrying, 4f);
+        Assert.That(scene.State.Phase, Is.EqualTo(NightPhase.Running), ReturnSnapshot(attacker));
 #if NEKO_TEST_VIDEO
         VideoCapture.MarkPreview();
 #endif
         yield return Until(() => scene.Carrier == null, 7f);
+        Assert.That(scene.State.Phase, Is.EqualTo(NightPhase.Running), ReturnSnapshot(attacker));
+        Assert.That(Vector3.Distance(beforePickup, scene.CustomerBody(attacker.Id).position), Is.GreaterThan(0.25f),
+            ReturnSnapshot(attacker));
         Assert.That(cat.InputSuppressed, Is.False);
         Assert.That(scene.State.CatLocation, Is.EqualTo(CatLocation.EjectedOutside));
         yield return Walk(new Vector3(6.20f, 0f, -2.4f));
+        yield return Walk(new Vector3(6.20f, 0f, 1.0f));
+        Assert.That(scene.State.Phase, Is.EqualTo(NightPhase.Running), ReturnSnapshot(attacker));
+        Assert.That(scene.State.CatLocation, Is.EqualTo(CatLocation.Returning), ReturnSnapshot(attacker));
         yield return Walk(new Vector3(6.20f, 0f, 11.15f));
-        Assert.That(scene.State.CatLocation, Is.EqualTo(CatLocation.Returning));
         yield return Walk(new Vector3(3.50f, 0f, 11.15f));
         yield return Walk(new Vector3(3.50f, 0f, 9.50f));
-        Assert.That(scene.State.CatLocation, Is.EqualTo(CatLocation.Inside));
+        Assert.That(scene.State.Phase, Is.EqualTo(NightPhase.Running), ReturnSnapshot(attacker));
+        Assert.That(scene.State.CatLocation, Is.EqualTo(CatLocation.Inside), ReturnSnapshot(attacker));
         Assert.That(cat.InputSuppressed, Is.False);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(0.65f);
 #endif
     }
+
+    private string ReturnSnapshot(NightCustomerState attacker) =>
+        $"Night t={scene.State.ElapsedSeconds:F2}s, phase={scene.State.Phase}, location={scene.State.CatLocation}, " +
+        $"cat={cat.transform.position:F2}, clerk={scene.Clerk.position:F2}, monster={scene.CustomerBody(attacker.Id).position:F2}, " +
+        $"carrier={scene.Carrier?.name ?? "none"}.";
 
     private IEnumerator Enter(float duration)
     {
