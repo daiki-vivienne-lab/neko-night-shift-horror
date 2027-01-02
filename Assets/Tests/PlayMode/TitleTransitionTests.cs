@@ -34,6 +34,7 @@ public class TitleTransitionTests
         Assert.That(Object.FindFirstObjectByType<MimicClerkEncounter>(), Is.Null);
         Assert.That(Object.FindFirstObjectByType<InvisibleDoorArrival>(), Is.Null);
         Assert.That(Object.FindFirstObjectByType<PrototypeCaseFault>(), Is.Null);
+        Assert.That(Object.FindFirstObjectByType<CustomerEncounterScene>(), Is.Null);
 #if NEKO_TEST_VIDEO
         yield return new WaitForSeconds(1f);
 #endif
