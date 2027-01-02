@@ -8,10 +8,12 @@ public sealed class TitleMenu : MonoBehaviour
     // 刻印が無いローカルビルドでは版数のみ表示する。
     private static string cachedBuildCommitId;
     private Texture2D encounterMessages;
+    private Texture2D nightMessages;
 
     private void Awake()
     {
         encounterMessages = Resources.Load<Texture2D>("T24EncounterMessages");
+        nightMessages = Resources.Load<Texture2D>("T25NightMessages");
     }
 
     public static string BuildCommitId => cachedBuildCommitId ??= LoadBuildCommitId();
@@ -80,6 +82,15 @@ public sealed class TitleMenu : MonoBehaviour
             GUI.DrawTextureWithTexCoords(label, encounterMessages, new Rect(0.355f, 6f / 7f, 0.29f, 1f / 7f));
         }
 
+        bounds.y += height + 8f;
+        if (GUI.Button(bounds, nightMessages == null ? "一夜の試作" : string.Empty))
+            StartNightPrototype();
+        if (nightMessages != null)
+        {
+            var label = new Rect(bounds.x + 15f, bounds.y + 5f, 150f, 38f);
+            GUI.DrawTextureWithTexCoords(label, nightMessages, new Rect(0.355f, 8f / 9f, 0.29f, 1f / 9f));
+        }
+
         // 試遊時にどの版を開いているか分かるよう、右下に控えめに版数を表示する。
         // 開発版の右下に出る「Development Build」表示と重ならないよう、少し上に置く。
         const float versionWidth = 220f;
@@ -110,6 +121,11 @@ public sealed class TitleMenu : MonoBehaviour
     public void StartMimicPrototype()
     {
         SceneManager.LoadScene("MimicPrototype");
+    }
+
+    public void StartNightPrototype()
+    {
+        SceneManager.LoadScene("NightPrototype");
     }
 
     public void StartGame()

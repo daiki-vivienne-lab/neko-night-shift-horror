@@ -20,4 +20,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/CustomerEncounterPrototype.unity
     guid: 7c3eb61588b347289e7bae89d1292bb3
+  - enabled: 1
+    path: Assets/Scenes/NightPrototype.unity
+    guid: 0158df04a8ac4ca8b89d5f3dacd9faaa
   m_configObjects: {}
